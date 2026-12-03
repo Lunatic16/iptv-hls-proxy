@@ -1,0 +1,13 @@
+{
+  "name": "Live IPTV",
+  "short_name": "IPTV",
+  "description": "Live sports and TV channels from the ppv.st / StreamSports99 / HUHU addon.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a0c10",
+  "theme_color": "#0a0c10",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

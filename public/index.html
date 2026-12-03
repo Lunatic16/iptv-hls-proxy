@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live IPTV — sports &amp; TV</title>
+<link rel="stylesheet" href="app.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0d12">
+</head>
+<body>
+<div class="app">
+
+  <!-- player: left on desktop, pinned on top on phones/tablets -->
+  <section class="stage" id="stage">
+    <div class="video-wrap" id="videoWrap">
+      <video id="video" playsinline></video>
+
+      <div class="idle-layer" id="idleLayer">
+        <div class="idle-inner">
+          <p class="idle-title" id="idleTitle">Nothing playing</p>
+          <p class="idle-sub">Pick a channel or event from the list — nothing autoplays.</p>
+          <button class="btn accent" id="resumeBtn" hidden></button>
+        </div>
+      </div>
+
+      <div class="err-layer" id="errLayer" hidden>
+        <p id="errMsg">Stream unavailable.</p>
+        <div class="err-actions">
+          <button class="btn" id="retryBtn">Retry</button>
+          <button class="btn" id="nextSrcBtn">Try next source</button>
+          <button class="btn ghost" id="errClose">Dismiss</button>
+        </div>
+      </div>
+
+      <div class="spinner" id="spinner" hidden></div>
+
+      <div class="controls" id="controls">
+        <div class="ctl-row">
+          <button class="ctl" id="prevBtn" title="Previous channel (Up arrow)" aria-label="Previous channel"></button>
+          <button class="ctl big" id="playBtn" title="Play / pause (Space)" aria-label="Play or pause"></button>
+          <button class="ctl" id="nextBtn" title="Next channel (Down arrow)" aria-label="Next channel"></button>
+          <button class="ctl" id="stopBtn" title="Stop" aria-label="Stop"></button>
+          <div class="vol">
+            <button class="ctl" id="muteBtn" title="Mute (M)" aria-label="Mute"></button>
+            <input id="vol" type="range" min="0" max="1" step="0.01" aria-label="Volume">
+          </div>
+          <div class="now">
+            <button class="star" id="nowStar" title="Add to favorites" aria-label="Toggle favorite"></button>
+            <div class="now-text">
+              <span id="nowName">Nothing playing</span>
+              <span id="nowSub" class="dim"></span>
+            </div>
+          </div>
+          <select id="quality" class="ctl" title="Quality" aria-label="Quality"></select>
+          <button class="ctl" id="pipBtn" title="Picture-in-picture" aria-label="Picture in picture"></button>
+          <button class="ctl" id="fsBtn" title="Fullscreen (F)" aria-label="Fullscreen"></button>
+        </div>
+        <div class="ctl-row sources" id="sourcesRow" hidden>
+          <span class="src-label">Sources</span>
+          <div class="src-chips" id="sources"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- collapses the browse panel on the right (B key also works) -->
+    <button class="panel-toggle" id="panelToggle" aria-label="Toggle browse panel"></button>
+  </section>
+
+  <!-- browsing sidebar -->
+  <aside class="browse">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="22" height="22">
+        <span>Live<b>IPTV</b></span>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn" href="/wall">Multiview</a>
+        <button class="btn" id="plBtn">Playlists</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab" id="tab247" role="tab" aria-selected="true">
+        24/7 <span class="badge" id="cnt247">0</span>
+      </button>
+      <button class="tab" id="tabEv" role="tab" aria-selected="false">
+        Events <span class="badge live" id="cntEv">0</span>
+      </button>
+    </nav>
+
+    <div class="filters">
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search… (Enter plays the first match)" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="list" id="list" tabindex="-1"></div>
+  </aside>
+</div>
+
+<dialog id="plDlg">
+  <header>
+    <h2>Playlists &amp; EPG</h2>
+    <button class="btn ghost" id="plClose">Close</button>
+  </header>
+  <div class="dlg-body">
+    <p class="dlg-note">Paste these URLs into TiviMate, OTT Navigator, VLC or any IPTV app. The playlists and the EPG are regenerated on every request, so they always reflect what is live right now.</p>
+
+    <div class="dlg-filters">
+      <label>Group filter (24/7) <select id="plGroup"><option value="">All groups</option></select></label>
+      <label>Category filter (Events) <select id="plCat"><option value="">All categories</option></select></label>
+    </div>
+
+    <div id="plList"></div>
+
+    <details class="tivi-notes">
+      <summary>TiviMate setup notes</summary>
+      <ol>
+        <li>Add playlist → <b>Add URL</b> → paste the combined M3U URL.</li>
+        <li>Settings → EPG → <b>Add EPG source</b> → paste the EPG URL; channels match by <code>tvg-id</code>.</li>
+        <li>Prefer separate lineups? Add the 24/7 or Events playlist on its own instead of the combined one.</li>
+        <li>The group/category filters above let you add only part of the lineup (e.g. just <i>Football</i> events).</li>
+        <li>Events carry real start/end times, so TiviMate shows countdowns and the “now” bar. Streams are HLS; if a channel fails, update the playlist or pick it again.</li>
+      </ol>
+    </details>
+  </div>
+</dialog>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

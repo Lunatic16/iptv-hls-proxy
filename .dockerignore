@@ -1,0 +1,14 @@
+# keep the build context lean; the image needs only lib/, public/, server.js and the manifests
+.git
+.gitignore
+node_modules
+npm-debug.log*
+test
+spike
+*.md
+pl.m3u8
+Dockerfile
+docker-compose.yml
+.dockerignore
+download
+

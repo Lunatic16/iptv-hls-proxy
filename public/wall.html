@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multiview — Live IPTV</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="wall.css">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0d12">
+</head>
+<body>
+<div class="wall">
+
+  <header class="wall-top">
+    <div class="wall-head-row">
+      <div class="brand">
+        <img src="icon.svg" alt="" width="22" height="22">
+        <span>Live<b>IPTV</b></span>
+        <span class="wall-sub">Multiview</span>
+      </div>
+      <div class="wall-tools">
+        <div class="seg" id="countSeg" role="group" aria-label="Tile count">
+          <button data-count="2" title="2 tiles">2</button>
+          <button data-count="4" title="4 tiles">4</button>
+          <button data-count="6" title="6 tiles">6</button>
+        </div>
+        <div class="seg" id="layoutSeg" role="group" aria-label="Layout">
+          <button data-layout="grid" title="Equal tiles">Grid</button>
+          <button data-layout="featured" title="One large tile + smaller ones">Featured</button>
+        </div>
+        <button class="btn" id="muteAllBtn">Mute all</button>
+        <button class="btn accent" id="shareBtn" title="Copy a link that restores this exact wall">Copy link</button>
+        <button class="btn" id="saveBtn" title="Save the current tiles as a preset">Save preset</button>
+      </div>
+      <div class="wall-head-end">
+        <button class="panel-toggle" id="pickToggle" aria-label="Toggle channel picker"></button>
+        <a class="btn" href="/">Back to player</a>
+      </div>
+    </div>
+    <div class="presets-row">
+      <span class="presets-label">Presets</span>
+      <div class="presets" id="presets"></div>
+    </div>
+  </header>
+
+  <div class="wall-main" id="wallMain">
+    <div class="mv-grid" id="grid" data-count="4"></div>
+
+    <aside class="picker" id="picker">
+      <div class="picker-head">
+        <input id="pickSearch" type="search" placeholder="Search channels &amp; events…" autocomplete="off" spellcheck="false">
+        <div class="chips" id="pickChips"></div>
+      </div>
+      <div class="list" id="pickList"></div>
+      <p class="picker-hint">Drag a channel onto a tile, or click to fill the selected tile. Drag one tile onto another to swap. Each tile has its own sound.</p>
+    </aside>
+  </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+<script type="module" src="wall.js"></script>
+</body>
+</html>

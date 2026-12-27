@@ -634,6 +634,8 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
 @media (max-width: 480px) {
   .stage { height: 64vw; }
   .ctl-row { gap: 3px; }
+  /* the row is wider than a phone: keep fullscreen next to stop, on screen */
+  .vol, .now, #quality, #pipBtn { order: 1; }
   .vol input[type="range"] { width: 56px; }
   #quality { max-width: 92px; }
   .now-text .dim { display: none; }

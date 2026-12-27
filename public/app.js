@@ -2,6 +2,8 @@
 // favorites, search, event lifecycle sections, resilient HLS playback and
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
+import { toggleFullscreen } from './fs.js';
+
 const $ = (sel) => document.querySelector(sel);
 
 const els = {
@@ -765,8 +767,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 function toggleFs() {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  else els.videoWrap.requestFullscreen?.().catch(() => toast('Fullscreen is not available here', true));
+  toggleFullscreen(els.videoWrap, els.video, (msg) => toast(msg, true));
 }
 
 async function togglePip() {

@@ -3,6 +3,8 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
+import { toggleFullscreen } from './fs.js';
+
 const $ = (sel) => document.querySelector(sel);
 
 const store = {
@@ -250,8 +252,7 @@ function renderSel() {
 }
 
 function toggleTileFs(t) {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  else t.tile.requestFullscreen?.().catch(() => toast('Fullscreen is not available here', true));
+  toggleFullscreen(t.tile, t.video, (msg) => toast(msg, true));
 }
 
 function setStatus(i, kind, msg) {

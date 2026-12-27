@@ -702,6 +702,17 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   .src-label, .vol input[type="range"] { display: none; } /* leave room for the name */
 }
 
+@media (max-width: 900px), (pointer: coarse) {
+  /* finger-sized targets */
+  .ctl, .btn, .chip, .src-chip, .row-srcs .src-chip { min-height: 44px; }
+  .ctl.big { width: 44px; height: 44px; }
+  .srcs-toggle, .row .row-star { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+  .star { min-width: 44px; min-height: 36px; align-items: center; justify-content: center; }
+  .row-line { padding: 3px 4px 3px 8px; gap: 6px; }
+  .panel-toggle { width: 44px; height: 44px; top: 8px; right: 8px; }
+  .prov-back { min-height: 44px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

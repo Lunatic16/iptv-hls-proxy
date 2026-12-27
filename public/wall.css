@@ -314,6 +314,18 @@
   .wall-tools .btn { padding: 7px 10px; }
 }
 
+@media (max-width: 900px), (pointer: coarse) {
+  .seg button, .preset-chip button { min-width: 44px; min-height: 44px; }
+  .tile-ctl { padding: 0; }
+  .tile-ctl button { width: 44px; height: 44px; align-items: center; justify-content: center; }
+  .tile-ctl button svg { width: 20px; height: 20px; }
+  .picker .row-line { padding: 3px 4px 3px 8px; }
+}
+
+@media (max-width: 560px) {
+  .tile-audio input[type="range"] { display: none; } /* no room beside the buttons */
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

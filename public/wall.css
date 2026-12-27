@@ -273,24 +273,44 @@
 
 /* ---------- responsive ---------- */
 
-@media (max-width: 900px) {
-  .wall-main { flex-direction: column; }
-  .picker {
-    width: 100%;
-    max-height: 42dvh;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  /* one scrolling toolbar row, and the page scrolls instead of the picker */
+  .wall { height: auto; min-height: 100dvh; }
+  .wall-head-row, .wall-tools { flex-wrap: nowrap; }
+  .wall-head-row { overflow-x: auto; scrollbar-width: none; }
+  .wall-head-row > *, .wall-tools > * { flex: none; }
+  .wall-head-row .brand { display: none; }
+  .wall-head-end { order: -1; }
+  .wall-main { display: block; }
+  .mv-grid {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    min-height: 0;
+    max-height: 92dvh;
+    aspect-ratio: 16 / 9;
   }
-  .mv-grid { flex: 1; }
+  .mv-grid[data-count="2"] { aspect-ratio: 32 / 9; }
+  .mv-grid[data-count="6"] { aspect-ratio: 8 / 3; }
+  .mv-grid.featured[data-count="2"] { aspect-ratio: 25 / 9; }
+  .mv-grid.featured[data-count="4"] { aspect-ratio: 2; }
+  .mv-grid.featured[data-count="6"] { aspect-ratio: 16 / 9; }
+  .picker { width: 100%; border-left: 0; border-top: 1px solid var(--line); }
+  .picker .list { overflow: visible; }
   .tile-audio input[type="range"] { width: 44px; }
 }
 
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .mv-grid { position: static; margin: 0 auto; }
+}
+
 @media (max-width: 560px) {
-  .mv-grid[data-count="6"] { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); }
+  .mv-grid[data-count="6"] { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); aspect-ratio: 32 / 27; }
   /* featured spans need the 3-column base; fall back to the equal grid */
   .mv-grid.featured[data-count] .tile:first-child { grid-column: auto; grid-row: auto; }
-  .mv-grid.featured[data-count="2"] { grid-template-columns: 1fr 1fr; }
-  .mv-grid.featured[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .mv-grid.featured[data-count="2"] { grid-template-columns: 1fr 1fr; aspect-ratio: 32 / 9; }
+  .mv-grid.featured[data-count="6"] { grid-template-columns: 1fr 1fr; aspect-ratio: 32 / 27; }
+  .mv-grid.featured[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 9; }
   .wall-tools .btn { padding: 7px 10px; }
 }
 

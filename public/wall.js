@@ -3,7 +3,7 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
-import { autoRefresh, isMobile, TOUCH } from './mobile.js';
+import { autoRefresh, isMobile, shouldResume, TOUCH, trackPauses } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -188,7 +188,7 @@ function makeTile(i) {
   tile.append(statusEl);
 
   const t = { tile, video, hint, nm, muteBtn, vol, fsBtn, closeBtn, statusEl,
-    hls: null, ref: null, item: null, backoff: 0, retryTimer: null };
+    hls: null, ref: null, item: null, backoff: 0, retryTimer: null, userPaused: false };
   tiles.push(t);
 
   // selection: the picker fills the selected tile
@@ -197,6 +197,7 @@ function makeTile(i) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.active = i; renderSel(); }
   });
   video.addEventListener('dblclick', () => { if (!video.controls) toggleTileFs(t); });
+  trackPauses(video, () => t.userPaused, (v) => { t.userPaused = v; });
 
   // per-tile audio
   muteBtn.onclick = (e) => { e.stopPropagation(); setTileMuted(t, !t.video.muted); };
@@ -291,6 +292,7 @@ function assign(i, ref, { select = true, silent = false } = {}) {
   t.hint.hidden = true;
   t.nm.textContent = item.name;
   t.backoff = 0;
+  t.userPaused = false;
   startTile(i);
 }
 
@@ -308,10 +310,10 @@ function startTile(i) {
   hls.on(Hls.Events.FRAG_BUFFERED, () => {
     t.backoff = 0;
     setStatus(i, null);
-    t.video.play().catch(() => {});
+    if (shouldResume(t.video, t.userPaused)) t.video.play().catch(() => {});
   });
   hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) tileFatal(i); });
-  t.video.play().catch(() => {});
+  if (!t.userPaused) t.video.play().catch(() => {});
 }
 
 // per-tile resilience: two spaced retries, then a visible error + retry button

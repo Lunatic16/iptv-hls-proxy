@@ -2,7 +2,7 @@
 // favorites, search, event lifecycle sections, resilient HLS playback and
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
-import { autoRefresh, BATCH, isMobile, rowsToShow, TOUCH } from './mobile.js';
+import { autoRefresh, BATCH, isMobile, rowsToShow, shouldResume, TOUCH, trackPauses } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -74,6 +74,7 @@ const state = {
 let hls = null;
 let backoff = 0;
 let retryTimer = null;
+let userPaused = false; // paused on purpose: buffering must not start it again
 let srcFailed = new Set();
 let fatalTimes = []; // fatal media-error timestamps on the current source (decode recovery budget)
 
@@ -546,6 +547,7 @@ function tune(item, kind, srcIdx = 0) {
   backoff = 0;
   srcFailed = new Set();
   els.idleLayer.hidden = true;
+  userPaused = false;
   state.srcIndex = -1; // never inherit keepPos from the previously played channel
   loadSource(Number.isInteger(srcIdx) ? Math.max(0, srcIdx) : 0);
   highlightPlaying();
@@ -591,13 +593,13 @@ function loadSource(i) {
     }
     hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
       renderQuality(data.levels || []);
-      els.video.play().catch(() => {});
+      if (!userPaused) els.video.play().catch(() => {});
     });
     hls.on(Hls.Events.FRAG_BUFFERED, () => {
       backoff = 0;
       srcFailed.delete(state.srcIndex);
       renderSources();
-      if (els.video.paused) els.video.play().catch(() => {}); // resume after a source flap
+      if (shouldResume(els.video, userPaused)) els.video.play().catch(() => {}); // resume after a source flap
     });
     hls.on(Hls.Events.ERROR, (_e, data) => {
       if (!data.fatal) return;
@@ -606,7 +608,7 @@ function loadSource(i) {
     });
   } else if (els.video.canPlayType('application/vnd.apple.mpegurl')) {
     els.video.src = src;
-    els.video.play().catch(() => {});
+    if (!userPaused) els.video.play().catch(() => {});
   } else {
     showErr('This browser cannot play HLS video.');
   }
@@ -723,7 +725,7 @@ function renderSources() {
     b.className = 'src-chip' + (i === state.srcIndex ? ' on' : '') + (srcFailed.has(i) ? ' dead' : '');
     b.textContent = s.label || 'Source ' + (i + 1);
     b.title = s.label;
-    b.onclick = () => { backoff = 0; loadSource(i); };
+    b.onclick = () => { backoff = 0; userPaused = false; loadSource(i); };
     return b;
   });
   els.sources.replaceChildren(...chips);
@@ -749,7 +751,11 @@ function syncNowStar() {
 
 function togglePlay() {
   if (!state.playing) { if (state.resume) tune(state.resume, state.resume.kind === 'event' ? 'ev' : 'ch'); return; }
-  if (els.video.paused) els.video.play().catch(() => {}); else els.video.pause();
+  setPaused(!els.video.paused);
+}
+function setPaused(on) {
+  userPaused = on;
+  if (on) els.video.pause(); else els.video.play().catch(() => {});
 }
 
 // zap across the currently visible list of the active tab
@@ -941,11 +947,14 @@ els.video.addEventListener('click', () => {
 els.video.addEventListener('dblclick', () => { if (els.video.controls) return; clearTimeout(clickTimer); toggleFs(); });
 els.video.addEventListener('play', () => { setPlayIcon(); hideErr(); els.spinner.hidden = true; });
 els.video.addEventListener('pause', setPlayIcon);
+trackPauses(els.video, () => userPaused, (v) => { userPaused = v; });
 
 // media session integration
 if ('mediaSession' in navigator) {
   navigator.mediaSession.setActionHandler('previoustrack', () => zap(-1));
   navigator.mediaSession.setActionHandler('nexttrack', () => zap(1));
+  navigator.mediaSession.setActionHandler('play', () => setPaused(false));
+  navigator.mediaSession.setActionHandler('pause', () => setPaused(true));
 }
 els.video.addEventListener('play', () => {
   if (!('mediaSession' in navigator) || !state.playing) return;

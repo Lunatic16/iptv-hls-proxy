@@ -17,6 +17,16 @@ test('mobile: scripts and stylesheets agree on what a small screen is', async ()
   const { MOBILE } = await load();
   for (const f of ['app.css', 'wall.css']) assert.ok(read(f).includes(`@media ${MOBILE} {`), f);
 });
+test('pause: buffering restarts a stalled video, never one the viewer paused', async () => {
+  const { shouldResume, isUserPause } = await load();
+  assert.strictEqual(shouldResume({ paused: true }, false), true);
+  assert.strictEqual(shouldResume({ paused: true }, true), false);
+  assert.strictEqual(shouldResume({ paused: false }, false), false);
+  assert.strictEqual(isUserPause({ ended: false, readyState: 4 }, false), true);
+  assert.strictEqual(isUserPause({ ended: false, readyState: 4 }, true), false); // page in the background
+  assert.strictEqual(isUserPause({ ended: true, readyState: 4 }, false), false);
+  assert.strictEqual(isUserPause({ ended: false, readyState: 0 }, false), false); // switching source
+});
 test('mobile: native controls are chosen by touch in scripts and stylesheets', async () => {
   const { TOUCH } = await load();
   for (const f of ['app.css', 'wall.css']) assert.ok(read(f).includes(`@media ${TOUCH} {`), f);
@@ -28,4 +38,55 @@ test('mobile: lineup refresh is rarer on phones and stops in the background', as
   assert.strictEqual(refreshDue({ mobile: true, hidden: false, age: 45000 }), false);
   assert.strictEqual(refreshDue({ mobile: true, hidden: false, age: MOBILE_REFRESH_MS }), true);
   assert.strictEqual(refreshDue({ mobile: true, hidden: true, age: MOBILE_REFRESH_MS * 2 }), false);
+});
+
+// a stand-in for the iPhone's <video>; refuse = how many play() calls fail
+async function fakeVideo(t, { refuse = 0, controls = true } = {}) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1e6 });
+  const { trackPauses } = await load();
+  const v = Object.assign(new EventTarget(), { controls, paused: false, ended: false, readyState: 4, plays: 0, byUser: false });
+  v.play = async () => {
+    v.plays++;
+    if (refuse-- > 0) throw new Error('NotAllowedError');
+    v.paused = false; v.dispatchEvent(new Event('play'));
+  };
+  v.pause = () => { v.paused = true; v.dispatchEvent(new Event('pause')); };
+  v.closeFs = () => v.dispatchEvent(new Event('webkitendfullscreen'));
+  v.wait = async (ms) => { await new Promise(setImmediate); t.mock.timers.tick(ms); await new Promise(setImmediate); };
+  trackPauses(v, () => v.byUser, (on) => { v.byUser = on; }, { hidden: false });
+  return v;
+}
+test('full screen closed while playing: goes on when iOS pauses just before the event', async (t) => {
+  const v = await fakeVideo(t);
+  v.pause(); await v.wait(400); v.closeFs(); await v.wait(0);
+  assert.deepStrictEqual([v.paused, v.byUser], [false, false]);
+});
+test('full screen closed while playing: goes on when iOS pauses just after the event', async (t) => {
+  const v = await fakeVideo(t);
+  v.closeFs(); await v.wait(400); v.pause(); await v.wait(0);
+  assert.deepStrictEqual([v.paused, v.byUser], [false, false]);
+  await v.wait(2000); v.pause(); await v.wait(2000); // a later pause is the viewer's again
+  assert.deepStrictEqual([v.paused, v.byUser], [true, true]);
+});
+test('full screen closed while paused by the viewer: stays paused', async (t) => {
+  const v = await fakeVideo(t);
+  v.pause(); await v.wait(1500); v.closeFs(); await v.wait(2000);
+  assert.deepStrictEqual([v.paused, v.byUser, v.plays], [true, true, 0]);
+});
+test('full screen closed: a refused play() is tried once more, not for ever', async (t) => {
+  const v = await fakeVideo(t, { refuse: 1 });
+  v.pause(); v.closeFs(); await v.wait(0);
+  assert.strictEqual(v.paused, true);
+  await v.wait(300);
+  assert.deepStrictEqual([v.paused, v.plays], [false, 2]);
+});
+test('full screen closed: gives up after the second refusal', async (t) => {
+  const v = await fakeVideo(t, { refuse: 9 });
+  v.pause(); v.closeFs(); await v.wait(300); await v.wait(5000);
+  assert.deepStrictEqual([v.paused, v.plays], [true, 2]);
+});
+test('full screen closed: desktop controls are left alone', async (t) => {
+  const v = await fakeVideo(t, { controls: false });
+  v.pause(); v.closeFs(); await v.wait(2000);
+  assert.deepStrictEqual([v.paused, v.byUser, v.plays], [true, false, 0]);
 });

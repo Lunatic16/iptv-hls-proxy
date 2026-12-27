@@ -4,6 +4,7 @@
 // several streams can play sound at once).
 
 import { shouldResume, toggleFullscreen } from './fs.js';
+import { autoRefresh } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -650,4 +651,4 @@ renderPickChips();
 renderPickList();
 setPickerOpen(store.get('wallPanel', 'open') !== 'closed');
 refresh();
-setInterval(refresh, 45000);
+autoRefresh(refresh);

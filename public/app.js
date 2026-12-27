@@ -3,7 +3,7 @@
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
 import { shouldResume, toggleFullscreen } from './fs.js';
-import { BATCH, isMobile, rowsToShow } from './mobile.js';
+import { autoRefresh, BATCH, isMobile, rowsToShow } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -995,4 +995,4 @@ setPanel(store.get('panel', 'open') !== 'closed');
 if (state.tab === 'ev') setTab('ev'); // sync tab styling with the remembered tab
 renderAll();
 refresh();
-setInterval(refresh, 45000); // background refresh; scroll/filters survive via withScroll + state
+autoRefresh(refresh); // background refresh; scroll/filters survive via withScroll + state

@@ -10,3 +10,21 @@ export function rowsToShow(prev, key, mobile) {
   if (!mobile) return { key, n: Infinity };
   return prev.key === key && prev.n !== Infinity ? prev : { key, n: BATCH };
 }
+
+// Lineup refresh (about 2.7 MB): every 45 s on desktop; on phones every 3 min
+// and not at all while the page is in the background.
+export const REFRESH_MS = 45000;
+export const MOBILE_REFRESH_MS = 180000;
+export const refreshDue = ({ mobile, hidden, age }) => !mobile || (!hidden && age >= MOBILE_REFRESH_MS);
+
+export function autoRefresh(refresh) {
+  let last = Date.now();
+  const tick = () => {
+    if (!refreshDue({ mobile: isMobile(), hidden: document.hidden, age: Date.now() - last })) return;
+    last = Date.now();
+    refresh();
+  };
+  setInterval(tick, REFRESH_MS);
+  // back in the foreground: catch up straight away if the lineup is old
+  document.addEventListener('visibilitychange', () => { if (isMobile()) tick(); });
+}

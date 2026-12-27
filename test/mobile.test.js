@@ -17,3 +17,10 @@ test('mobile: scripts and stylesheets agree on what a small screen is', async ()
   const { MOBILE } = await load();
   for (const f of ['app.css', 'wall.css']) assert.ok(read(f).includes(`@media ${MOBILE} {`), f);
 });
+test('mobile: lineup refresh is rarer on phones and stops in the background', async () => {
+  const { refreshDue, MOBILE_REFRESH_MS } = await load();
+  assert.strictEqual(refreshDue({ mobile: false, hidden: true, age: 0 }), true); // desktop: every tick, as before
+  assert.strictEqual(refreshDue({ mobile: true, hidden: false, age: 45000 }), false);
+  assert.strictEqual(refreshDue({ mobile: true, hidden: false, age: MOBILE_REFRESH_MS }), true);
+  assert.strictEqual(refreshDue({ mobile: true, hidden: true, age: MOBILE_REFRESH_MS * 2 }), false);
+});

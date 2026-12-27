@@ -658,12 +658,19 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
 }
 
 @media (max-width: 480px) {
-  .stage { height: 64vw; }
-  .ctl-row { gap: 3px; }
-  /* the row is wider than a phone: keep fullscreen next to stop, on screen */
-  .vol, .now, #quality, #pipBtn { order: 1; }
-  .vol input[type="range"] { width: 56px; }
-  #quality { max-width: 92px; }
+  .stage { height: auto; max-height: none; }
+  .video-wrap { position: relative; }
+  #video { flex: none; aspect-ratio: 16 / 9; max-height: 34dvh; }
+  .video-wrap:fullscreen #video { flex: 1; aspect-ratio: auto; max-height: none; }
+  .controls { padding: 4px 10px; gap: 2px; }
+  /* channel name on its own line, the buttons share the line below */
+  .ctl-row { gap: 3px; flex-wrap: wrap; }
+  .ctl-row.sources { flex-wrap: nowrap; }
+  .now { order: -1; flex: 0 0 100%; padding: 0; }
+  .ctl, .vol { flex: 1 1 0; min-width: 0; padding: 0; }
+  .ctl.big { flex: none; }
+  .vol input[type="range"] { display: none; }
+  #quality { flex-grow: 1.8; max-width: none; padding: 0 2px; }
   .now-text .dim { display: none; }
   .tab { padding: 9px 6px 11px; }
 }

@@ -3,7 +3,7 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
-import { autoRefresh, isMobile, isUserPause, shouldResume, TOUCH } from './mobile.js';
+import { autoRefresh, isMobile, shouldResume, TOUCH, trackPauses } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -197,8 +197,7 @@ function makeTile(i) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.active = i; renderSel(); }
   });
   video.addEventListener('dblclick', () => { if (!video.controls) toggleTileFs(t); });
-  video.addEventListener('pause', () => { if (video.controls && isUserPause(video, document.hidden)) t.userPaused = true; });
-  video.addEventListener('play', () => { t.userPaused = false; });
+  trackPauses(video, () => t.userPaused, (v) => { t.userPaused = v; });
 
   // per-tile audio
   muteBtn.onclick = (e) => { e.stopPropagation(); setTileMuted(t, !t.video.muted); };

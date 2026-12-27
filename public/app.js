@@ -2,7 +2,7 @@
 // favorites, search, event lifecycle sections, resilient HLS playback and
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
-import { autoRefresh, BATCH, isMobile, isUserPause, rowsToShow, shouldResume, TOUCH } from './mobile.js';
+import { autoRefresh, BATCH, isMobile, rowsToShow, shouldResume, TOUCH, trackPauses } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -947,8 +947,7 @@ els.video.addEventListener('click', () => {
 els.video.addEventListener('dblclick', () => { if (els.video.controls) return; clearTimeout(clickTimer); toggleFs(); });
 els.video.addEventListener('play', () => { setPlayIcon(); hideErr(); els.spinner.hidden = true; });
 els.video.addEventListener('pause', setPlayIcon);
-els.video.addEventListener('pause', () => { if (els.video.controls && isUserPause(els.video, document.hidden)) userPaused = true; });
-els.video.addEventListener('play', () => { userPaused = false; });
+trackPauses(els.video, () => userPaused, (v) => { userPaused = v; });
 
 // media session integration
 if ('mediaSession' in navigator) {

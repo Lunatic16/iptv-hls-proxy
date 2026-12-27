@@ -11,6 +11,40 @@ export const TOUCH = '(pointer: coarse)';
 // are not the viewer's: end of stream, page in the background, source torn down.
 export const isUserPause = (video, hidden) => !video.ended && !hidden && video.readyState > 0;
 
+// Remembers the viewer's own pauses (get/set hold the flag) and keeps the video
+// going when the iPhone's full screen player closes. iOS pauses it then, just
+// before or just after webkitendfullscreen: a pause that close to the event is
+// iOS's and is undone, an older one was the viewer's and stays.
+export const FS_PAUSE_MS = 1000;
+export const PLAY_RETRY_MS = 300;
+export function trackPauses(video, get, set, doc = document) {
+  let pausedAt = -Infinity;
+  let fsClosedAt = -Infinity;
+  let retry = null;
+  const canPlay = () => video.paused && !video.ended && video.readyState > 0;
+  const resume = () => {
+    set(false);
+    clearTimeout(retry);
+    video.play().catch(() => {
+      clearTimeout(retry);
+      retry = setTimeout(() => { if (canPlay() && !get()) video.play().catch(() => {}); }, PLAY_RETRY_MS);
+    });
+  };
+  video.addEventListener('play', () => set(false));
+  video.addEventListener('pause', () => {
+    if (!video.controls || !isUserPause(video, doc.hidden)) return;
+    if (Date.now() - fsClosedAt < FS_PAUSE_MS) { if (canPlay()) resume(); return; }
+    pausedAt = Date.now();
+    set(true);
+  });
+  video.addEventListener('webkitendfullscreen', () => {
+    if (!video.controls) return;
+    if (get() && Date.now() - pausedAt >= FS_PAUSE_MS) return; // paused in full screen: leave it
+    fsClosedAt = Date.now();
+    if (canPlay()) resume();
+  });
+}
+
 // Restart a video that stopped by itself (source flap), never a paused one.
 export const shouldResume = (video, userPaused) => video.paused && !userPaused;
 

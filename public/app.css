@@ -718,6 +718,13 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   input[type="search"], select { font-size: 16px; }
 }
 
+@media (max-width: 480px) {
+  .pl-row { flex-wrap: wrap; }
+  .pl-info { flex: 0 0 100%; }
+  .pl-url { font: 12px system-ui, sans-serif; }
+  .pl-row .copy { flex: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

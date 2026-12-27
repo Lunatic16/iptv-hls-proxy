@@ -4,7 +4,7 @@
 // several streams can play sound at once).
 
 import { shouldResume, toggleFullscreen } from './fs.js';
-import { autoRefresh } from './mobile.js';
+import { autoRefresh, isMobile } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -134,7 +134,7 @@ function makeTile(i) {
 
   const hint = document.createElement('div');
   hint.className = 'tile-empty-msg';
-  hint.innerHTML = `<b>Tile ${i + 1}</b><span>Drag a channel or event here</span>`;
+  hint.innerHTML = `<b>Tile ${i + 1}</b><span>${isMobile() ? 'Tap here, then tap a channel' : 'Drag a channel or event here'}</span>`;
   tile.append(hint);
 
   const label = document.createElement('div');
@@ -644,6 +644,7 @@ function toast(msg, isErr = false) {
 
 // ---------- boot ----------
 
+if (isMobile()) $('.picker-hint').textContent = 'Tap a tile, then tap a channel to play it there. Each tile has its own sound.';
 applyParams();
 buildGrid();
 renderPresets();

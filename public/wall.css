@@ -326,6 +326,11 @@
   .tile-audio input[type="range"] { display: none; } /* no room beside the buttons */
 }
 
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  .picker-hint { order: -1; border-top: 0; } /* above the list, not at its far end */
+  .tile-empty-msg:not([hidden]) ~ .tile-ctl { display: none; } /* it covers the hint */
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

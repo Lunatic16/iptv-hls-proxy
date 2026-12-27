@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="Node" src="https://img.shields.io/badge/node-24%2B-339933?logo=node.js&logoColor=white">
   <img alt="Docker" src="https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white">
-  <img alt="tests" src="https://img.shields.io/badge/tests-58%20passing-brightgreen">
+  <img alt="tests" src="https://img.shields.io/badge/tests-61%20passing-brightgreen">
   <img alt="npm audit" src="https://img.shields.io/badge/npm%20audit-0%20vulnerabilities-brightgreen">
   <img alt="no build step" src="https://img.shields.io/badge/build%20step-none-orange">
 </p>
@@ -40,7 +40,7 @@ Everything is proxied locally (`/p`, `/ss`, `/hu`) so the headers each CDN wants
 git clone <this-repo> && cd <repo>
 npm install
 npm start            # → http://127.0.0.1:7000
-npm test             # 58 tests, no network needed
+npm test             # 61 tests, no network needed
 ```
 
 ### Docker
@@ -157,7 +157,7 @@ lib/
   addon.js         catalog/meta/stream handlers for the Stremio protocol
   router.js        hand-written Stremio HTTP protocol layer
 public/            no-build ES-module web viewer + multiview wall (hls.js from CDN)
-test/              58 tests, run offline (`npm test`)
+test/              61 tests, run offline (`npm test`)
 docs/              design/research notes (see below)
 spike/             resolver reverse-engineering captures (not part of the runtime)
 ```
@@ -170,6 +170,6 @@ spike/             resolver reverse-engineering captures (not part of the runtim
 
 ## Known limitation
 
-The ppv.st resolver depends on the site's embed bridge (`taifood-blog.asia/fetch`); the wire format is reverse-engineered and may change — if it does, ppv.st streams fail while catalogs keep working. Some huhu/ss99 upstreams are simply dead at any given moment; pick another source of the same channel.
+The ppv.st resolver depends on the site's embed bridge (`/fetch` on the host in the API's `iframe` URLs, now `streamer.st`); the wire format is reverse-engineered and may change — if it does, ppv.st streams fail while catalogs keep working. Some huhu/ss99 upstreams are simply dead at any given moment; pick another source of the same channel.
 
 **Disclaimer**: this is a personal-use client for publicly advertised APIs. Respect the terms of service (and the law) of your jurisdiction and of every upstream provider.

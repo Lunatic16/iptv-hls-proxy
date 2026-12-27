@@ -5,7 +5,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
-const { createProxy } = require('../lib/proxy');
+const { createProxy, REFERER } = require('../lib/proxy');
 
 const raw = fs.readFileSync(path.join(__dirname, 'sample_seg_raw.bin'));
 const clean = fs.readFileSync(path.join(__dirname, 'sample_clean.ts'));
@@ -13,10 +13,11 @@ const b64u = (s) => Buffer.from(s).toString('base64url');
 const listen = (srv) => new Promise((r) => srv.listen(0, '127.0.0.1', () => r(srv.address().port)));
 const get = async (url) => { const r = await fetch(url); return { status: r.status, r, buf: Buffer.from(await r.arrayBuffer()) }; };
 
-async function setup() {
-  const st = { masterHits: 0, resolves: 0, forbidFirst: false, forbidCount: 0, segQuery: null };
+async function setup({ referer } = {}) {
+  const st = { segBody: raw, referers: [], masterHits: 0, resolves: 0, forbidFirst: false, forbidCount: 0, segQuery: null };
   const up = http.createServer((req, res) => {
-    if (req.url.endsWith('.m3u8') && (!/Chrome\/148/.test(req.headers['user-agent'] || '') || req.headers.referer !== 'https://taifood-blog.asia/')) {
+    st.referers.push(req.headers.referer);
+    if (req.url.endsWith('.m3u8') && (!/Chrome\/148/.test(req.headers['user-agent'] || '') || req.headers.referer !== (referer ? referer() : REFERER))) {
       res.statusCode = 403; return res.end('no');
     }
     if (req.url.startsWith('/secure/k/index.m3u8')) {
@@ -28,12 +29,12 @@ async function setup() {
     if (req.url.startsWith('/secure/k/tracks-v1a1/mono.ts.m3u8')) {
       return res.end('#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:42\n#EXT-X-KEY:METHOD=AES-128,URI="key.bin"\n#EXTINF:6.0,\nseg1.ts\n#EXTINF:6.0,\nhttp://127.0.0.1:' + up.address().port + '/seg/a%2Fb.ts?x=%3D&y=1\n');
     }
-    if (req.url.startsWith('/seg/')) { st.segQuery = req.url; res.setHeader('Content-Length', raw.length); return res.end(raw); }
+    if (req.url.startsWith('/seg/')) { st.segQuery = req.url; res.setHeader('Content-Length', st.segBody.length); return res.end(st.segBody); }
     res.statusCode = 404; res.end();
   });
   const upPort = await listen(up);
   const app = express();
-  app.use(createProxy({ resolvePlaylist: async () => { st.resolves++; return `http://127.0.0.1:${upPort}/secure/k/index.m3u8`; } }));
+  app.use(createProxy({ referer, resolvePlaylist: async () => { st.resolves++; return `http://127.0.0.1:${upPort}/secure/k/index.m3u8`; } }));
   const srv = http.createServer(app);
   const port = await listen(srv);
   return { st, upPort, base: `http://127.0.0.1:${port}`, close: () => { up.closeAllConnections(); srv.closeAllConnections(); up.close(); srv.close(); } };
@@ -66,6 +67,30 @@ test('segment is stripped byte-for-byte, exact URL encoding kept', async () => {
     assert.strictEqual(s.r.headers.get('content-type'), 'video/mp2t');
     assert.ok(s.buf.equals(clean), `got ${s.buf.length} bytes, want ${clean.length}`);
     assert.strictEqual(t.st.segQuery, '/seg/a%2Fb.ts?x=%3D&y=1');
+  } finally { t.close(); }
+});
+
+test('PNG-wrapped segment is unwrapped at the first TS packet', async () => {
+  const t = await setup();
+  try {
+    const ts = raw.subarray(raw.indexOf('EXIF') + 8); // the same TS without its WebP wrapper
+    t.st.segBody = Buffer.concat([Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000001249444154789c000500faff00000000000300000500', 'hex'), ts]);
+    await get(`${t.base}/p/ev1/master.m3u8`); // learn upstream host
+    const s = await get(`${t.base}/p/ev1/s/${b64u(`http://127.0.0.1:${t.upPort}/seg/a.ts`)}.ts`);
+    assert.strictEqual(s.status, 200);
+    assert.ok(s.buf.equals(ts), `got ${s.buf.length} bytes, want ${ts.length}`);
+  } finally { t.close(); }
+});
+
+test('playlist referer follows the embed host the resolver reports', async () => {
+  let host = 'https://one.example/';
+  const t = await setup({ referer: () => host });
+  try {
+    assert.strictEqual((await get(`${t.base}/p/ev1/master.m3u8`)).status, 200);
+    host = 'https://two.example/';
+    const v = `http://127.0.0.1:${t.upPort}/secure/k/tracks-v1a1/mono.ts.m3u8`;
+    assert.strictEqual((await get(`${t.base}/p/ev1/v/${b64u(v)}.m3u8`)).status, 200);
+    assert.deepStrictEqual(t.st.referers, ['https://one.example/', 'https://two.example/']);
   } finally { t.close(); }
 });
 

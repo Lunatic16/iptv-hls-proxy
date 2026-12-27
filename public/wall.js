@@ -3,7 +3,7 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
-import { toggleFullscreen } from './fs.js';
+import { shouldResume, toggleFullscreen } from './fs.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -305,7 +305,7 @@ function startTile(i) {
   hls.on(Hls.Events.FRAG_BUFFERED, () => {
     t.backoff = 0;
     setStatus(i, null);
-    t.video.play().catch(() => {});
+    if (shouldResume(t.video, false)) t.video.play().catch(() => {});
   });
   hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) tileFatal(i); });
   t.video.play().catch(() => {});

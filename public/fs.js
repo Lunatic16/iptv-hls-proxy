@@ -1,6 +1,10 @@
 // Fullscreen for both pages. Desktop, Android and iPad can put any element on
 // screen; iPhone Safari only has webkitEnterFullscreen on the <video> itself
 // (native player, and only once the stream's metadata has loaded).
+// Restart a video that stopped by itself (source flap), but never one the
+// viewer paused, nor one paused in the iPhone's native player.
+export const shouldResume = (video, userPaused) => video.paused && !userPaused && !video.webkitDisplayingFullscreen;
+
 export async function toggleFullscreen(el, video, onFail, doc = document) {
   try {
     if (doc.fullscreenElement) { await doc.exitFullscreen(); return; }

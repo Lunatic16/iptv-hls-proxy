@@ -37,3 +37,10 @@ test('fullscreen: the player has its own button on the video, wired like the con
   assert.match(read('index.html'), /id="videoWrap"[\s\S]*id="fsTap"[\s\S]*id="controls"/);
   assert.match(read('app.js'), /els\.fsTap\.onclick = toggleFs;/);
 });
+test('pause: buffering restarts a stalled video, never one the viewer paused', async () => {
+  const { shouldResume } = await load();
+  assert.strictEqual(shouldResume({ paused: true }, false), true);
+  assert.strictEqual(shouldResume({ paused: true }, true), false);
+  assert.strictEqual(shouldResume({ paused: false }, false), false);
+  assert.strictEqual(shouldResume({ paused: true, webkitDisplayingFullscreen: true }, false), false);
+});

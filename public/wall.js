@@ -3,6 +3,8 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
+import { autoRefresh, isMobile } from './mobile.js';
+
 const $ = (sel) => document.querySelector(sel);
 
 const store = {
@@ -131,7 +133,7 @@ function makeTile(i) {
 
   const hint = document.createElement('div');
   hint.className = 'tile-empty-msg';
-  hint.innerHTML = `<b>Tile ${i + 1}</b><span>Drag a channel or event here</span>`;
+  hint.innerHTML = `<b>Tile ${i + 1}</b><span>${isMobile() ? 'Tap here, then tap a channel' : 'Drag a channel or event here'}</span>`;
   tile.append(hint);
 
   const label = document.createElement('div');
@@ -642,6 +644,7 @@ function toast(msg, isErr = false) {
 
 // ---------- boot ----------
 
+if (isMobile()) $('.picker-hint').textContent = 'Tap a tile, then tap a channel to play it there. Each tile has its own sound.';
 applyParams();
 buildGrid();
 renderPresets();
@@ -649,4 +652,4 @@ renderPickChips();
 renderPickList();
 setPickerOpen(store.get('wallPanel', 'open') !== 'closed');
 refresh();
-setInterval(refresh, 45000);
+autoRefresh(refresh);

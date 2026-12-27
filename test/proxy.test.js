@@ -16,7 +16,7 @@ const get = async (url) => { const r = await fetch(url); return { status: r.stat
 async function setup() {
   const st = { masterHits: 0, resolves: 0, forbidFirst: false, forbidCount: 0, segQuery: null };
   const up = http.createServer((req, res) => {
-    if (req.url.endsWith('.m3u8') && (!/Chrome\/148/.test(req.headers['user-agent'] || '') || req.headers.referer !== 'https://taifood-blog.asia/')) {
+    if (req.url.endsWith('.m3u8') && (!/Chrome\/148/.test(req.headers['user-agent'] || '') || req.headers.referer !== 'https://streamer.st/')) {
       res.statusCode = 403; return res.end('no');
     }
     if (req.url.startsWith('/secure/k/index.m3u8')) {

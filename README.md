@@ -170,6 +170,6 @@ spike/             resolver reverse-engineering captures (not part of the runtim
 
 ## Known limitation
 
-The ppv.st resolver depends on the site's embed bridge (`taifood-blog.asia/fetch`); the wire format is reverse-engineered and may change — if it does, ppv.st streams fail while catalogs keep working. Some huhu/ss99 upstreams are simply dead at any given moment; pick another source of the same channel.
+The ppv.st resolver depends on the site's embed bridge (`/fetch` on the host in the API's `iframe` URLs, now `streamer.st`); the wire format is reverse-engineered and may change — if it does, ppv.st streams fail while catalogs keep working. Some huhu/ss99 upstreams are simply dead at any given moment; pick another source of the same channel.
 
 **Disclaimer**: this is a personal-use client for publicly advertised APIs. Respect the terms of service (and the law) of your jurisdiction and of every upstream provider.

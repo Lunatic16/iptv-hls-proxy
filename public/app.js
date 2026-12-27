@@ -3,6 +3,7 @@
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
 import { toggleFullscreen } from './fs.js';
+import { BATCH, isMobile, rowsToShow } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -95,6 +96,7 @@ async function refresh() {
 
 // keep the scroll position across background refreshes (anchor on the top visible row)
 function withScroll(fn) {
+  if (isMobile()) { const y = scrollY; fn(); scrollTo(0, y); return; } // the page scrolls, not the list
   const list = els.list;
   const top = list.scrollTop;
   const first = [...list.querySelectorAll('.row')].find((r) => r.offsetTop + r.offsetHeight > top);
@@ -180,7 +182,7 @@ function chip(id, html, active, onClick) {
   const b = document.createElement('button');
   b.className = 'chip' + (active ? ' on' : '');
   b.innerHTML = html;
-  b.onclick = () => { onClick(); renderChips(); renderList(); };
+  b.onclick = () => { onClick(); renderChips(); renderList(); listToTop(); };
   return b;
 }
 
@@ -271,6 +273,7 @@ function setProvider(key) {
   store.set('group', '');
   renderAll();
   els.list.scrollTop = 0;
+  listToTop();
 }
 
 // provider + group, without repeating ppv.st in “ppv.st · ppv.st 24/7”
@@ -439,8 +442,41 @@ function renderChannels() {
     d.className = 'empty';
     d.innerHTML = `<b>No channels match</b><p>${state.favs.size ? 'Try clearing the favorites or group filter.' : 'Try a different search or group.'}</p>`;
     frag.append(d);
-  } else for (const c of list) frag.append(rowEl(c, { kind: 'ch' }));
+  } else {
+    const key = [state.provider, state.group, state.favOnly, state.query].join('|');
+    batch = rowsToShow(batch, key, isMobile());
+    for (const c of list.slice(0, batch.n)) frag.append(rowEl(c, { kind: 'ch' }));
+    if (list.length > batch.n) frag.append(moreRows(list));
+  }
   els.list.replaceChildren(frag);
+}
+
+// phones draw long lists in batches: this marker adds the next one as it nears
+let batch = { key: null, n: 0 };
+let moreObserver = null;
+function moreRows(list) {
+  const mark = document.createElement('div');
+  mark.className = 'more-rows';
+  moreObserver?.disconnect();
+  moreObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    const next = list.slice(batch.n, batch.n + BATCH);
+    batch = { ...batch, n: batch.n + BATCH };
+    mark.before(...next.map((c) => rowEl(c, { kind: 'ch' })));
+    if (batch.n >= list.length) { moreObserver.disconnect(); mark.remove(); }
+    else { moreObserver.unobserve(mark); moreObserver.observe(mark); } // still near? fire again
+    highlightPlaying();
+  }, { rootMargin: '1000px' });
+  moreObserver.observe(mark);
+  return mark;
+}
+
+// phones: after a new search or filter, show its results from the first row
+function listToTop() {
+  if (!isMobile()) return;
+  const bar = els.search.parentElement;
+  const y = els.chips.getBoundingClientRect().top + scrollY - bar.offsetHeight - (parseFloat(getComputedStyle(bar).top) || 0);
+  if (scrollY > y) scrollTo(0, y);
 }
 
 function renderEvents() {
@@ -743,7 +779,7 @@ function highlightPlaying() {
     row.setAttribute('aria-selected', on);
     if (on) target = row;
   }
-  target?.scrollIntoView({ block: 'nearest' });
+  if (!isMobile()) target?.scrollIntoView({ block: 'nearest' }); // on phones this would move the whole page
 }
 
 // ---------- fullscreen idle fade ----------
@@ -856,9 +892,10 @@ function setTab(tab) {
   state.query = '';
   els.search.value = '';
   renderAll();
+  listToTop();
 }
 
-els.search.addEventListener('input', () => { state.query = els.search.value.trim(); renderList(); });
+els.search.addEventListener('input', () => { state.query = els.search.value.trim(); renderList(); listToTop(); });
 els.search.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     const first = els.list.querySelector('.row');
@@ -931,6 +968,9 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- boot ----------
+
+// phones: the search bar sticks right under the pinned player, whatever its height
+new ResizeObserver(([e]) => appEl.style.setProperty('--stage-h', e.target.offsetHeight + 'px')).observe($('#stage'));
 
 els.prevBtn.innerHTML = ICONS.prev;
 els.nextBtn.innerHTML = ICONS.next;

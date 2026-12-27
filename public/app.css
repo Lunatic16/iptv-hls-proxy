@@ -642,7 +642,7 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
 
 /* ---------- responsive: player pinned on top on phones/tablets ---------- */
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
   .app { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
   .stage {
     position: sticky;
@@ -655,6 +655,23 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   .video-wrap { position: absolute; }
   .browse { flex: 1; border-left: 0; border-top: 1px solid var(--line); }
   .row .logo, .row .thumb { width: 52px; height: 30px; }
+  /* tabs and search share a line that stays under the pinned player
+     (--stage-h is kept current by app.js); the page itself scrolls */
+  .browse { flex-flow: row wrap; align-content: flex-start; }
+  .topbar, .chips, .list { flex: 0 0 100%; min-width: 0; }
+  .filters { display: contents; }
+  .tabs, .search-wrap {
+    position: sticky;
+    top: var(--stage-h, 0px);
+    z-index: 9;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  .tabs { gap: 0; padding: 0 4px; }
+  .search-wrap { flex: 1 1 0; min-width: 0; padding: 5px 10px 5px 4px; }
+  .chips { padding: 8px 12px 4px; }
+  .list { overflow: visible; }
+  .section { position: static; }
 }
 
 @media (max-width: 480px) {

@@ -32,3 +32,8 @@ test('fullscreen: says why when it cannot open', async () => {
   assert.match((await run({}))[0], /not available/);
   assert.match((await run({ el: { requestFullscreen: no } }))[1], /not available/);
 });
+test('fullscreen: the player has its own button on the video, wired like the control bar one', () => {
+  const read = (f) => require('node:fs').readFileSync(require('node:path').join(__dirname, '../public', f), 'utf8');
+  assert.match(read('index.html'), /id="videoWrap"[\s\S]*id="fsTap"[\s\S]*id="controls"/);
+  assert.match(read('app.js'), /els\.fsTap\.onclick = toggleFs;/);
+});

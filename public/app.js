@@ -17,7 +17,7 @@ const els = {
   prevBtn: $('#prevBtn'), playBtn: $('#playBtn'), nextBtn: $('#nextBtn'), stopBtn: $('#stopBtn'),
   muteBtn: $('#muteBtn'), vol: $('#vol'),
   nowStar: $('#nowStar'), nowName: $('#nowName'), nowSub: $('#nowSub'),
-  quality: $('#quality'), pipBtn: $('#pipBtn'), fsBtn: $('#fsBtn'),
+  quality: $('#quality'), pipBtn: $('#pipBtn'), fsBtn: $('#fsBtn'), fsTap: $('#fsTap'),
   sourcesRow: $('#sourcesRow'), sources: $('#sources'),
   plBtn: $('#plBtn'), plDlg: $('#plDlg'), plClose: $('#plClose'),
   plGroup: $('#plGroup'), plCat: $('#plCat'), plList: $('#plList'),
@@ -876,6 +876,7 @@ els.nextSrcBtn.onclick = () => { backoff = 0; hideErr(); loadSource(nextSourceIn
 els.errClose.onclick = hideErr;
 els.pipBtn.onclick = togglePip;
 els.fsBtn.onclick = toggleFs;
+els.fsTap.onclick = toggleFs;
 els.nowStar.onclick = () => { if (state.playing) toggleFav({ id: state.playing.favId }); };
 
 els.muteBtn.onclick = () => {
@@ -938,6 +939,7 @@ els.stopBtn.innerHTML = ICONS.stop;
 els.muteBtn.innerHTML = ICONS.vol;
 els.pipBtn.innerHTML = ICONS.pip;
 els.fsBtn.innerHTML = ICONS.fs;
+els.fsTap.innerHTML = ICONS.fs;
 els.nowStar.innerHTML = ICONS.star;
 els.vol.value = store.get('vol', '1');
 els.video.volume = Number(els.vol.value);

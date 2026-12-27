@@ -2,7 +2,7 @@
 // favorites, search, event lifecycle sections, resilient HLS playback and
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
-import { autoRefresh, BATCH, isMobile, rowsToShow } from './mobile.js';
+import { autoRefresh, BATCH, isMobile, rowsToShow, TOUCH } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -934,10 +934,11 @@ els.quality.onchange = () => {
 // click = pause, double-click = fullscreen (timer separates the two)
 let clickTimer = null;
 els.video.addEventListener('click', () => {
+  if (els.video.controls) return; // native controls handle their own taps
   clearTimeout(clickTimer);
   clickTimer = setTimeout(togglePlay, 240);
 });
-els.video.addEventListener('dblclick', () => { clearTimeout(clickTimer); toggleFs(); });
+els.video.addEventListener('dblclick', () => { if (els.video.controls) return; clearTimeout(clickTimer); toggleFs(); });
 els.video.addEventListener('play', () => { setPlayIcon(); hideErr(); els.spinner.hidden = true; });
 els.video.addEventListener('pause', setPlayIcon);
 
@@ -957,7 +958,7 @@ els.video.addEventListener('play', () => {
 
 // keyboard: arrows zap, space plays, F fullscreen, M mute (never while typing)
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select,textarea') || els.plDlg.open) return;
+  if (e.target.matches('input,select,textarea,video[controls]') || els.plDlg.open) return;
   if (e.key === 'ArrowUp') { e.preventDefault(); zap(-1); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); zap(1); }
   else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
@@ -981,7 +982,11 @@ els.fsBtn.innerHTML = ICONS.fs;
 els.nowStar.innerHTML = ICONS.star;
 els.vol.value = store.get('vol', '1');
 els.video.volume = Number(els.vol.value);
-setPanel(store.get('panel', 'open') !== 'closed');
+const touch = matchMedia(TOUCH);
+const setNative = () => { els.video.controls = touch.matches; };
+touch.addEventListener('change', setNative);
+setNative();
+setPanel(touch.matches || store.get('panel', 'open') !== 'closed'); // no panel button on touch screens
 if (state.tab === 'ev') setTab('ev'); // sync tab styling with the remembered tab
 renderAll();
 refresh();

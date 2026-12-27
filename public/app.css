@@ -657,6 +657,22 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   .tab { padding: 9px 6px 11px; }
 }
 
+/* phones and tablets: the browser's own player controls (app.js sets the
+   controls attribute). Only the channel name and its sources stay, below the
+   video; nothing of ours sits on top of it while it plays. */
+@media (pointer: coarse) {
+  .controls .ctl, .vol, .star, .spinner, .stage .panel-toggle { display: none; }
+  .controls { padding: 6px 10px; gap: 2px; }
+  .ctl-row { min-height: 0; }
+  .now { padding: 0; }
+  .err-layer { position: static; flex: none; padding: 12px; }
+}
+@media (max-width: 900px) and (pointer: coarse) {
+  .stage { height: auto; max-height: none; }
+  .video-wrap { position: relative; }
+  #video { flex: none; aspect-ratio: 16 / 9; }
+}
+
 @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   /* sideways phone: the player fills the screen, scroll down for the list */
   .app { --stage-h: 0px !important; }
@@ -665,6 +681,9 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   .controls > .ctl-row:first-child { flex: 1; min-width: 0; }
   .ctl-row.sources { flex: 0 1 35%; min-width: 0; }
   .src-label { display: none; }
+  .video-wrap { position: absolute; }
+  #video { flex: 1; aspect-ratio: auto; }
+  #toasts { top: 8px; bottom: auto; } /* clear of the native control bar */
 }
 
 @media (max-width: 900px), (pointer: coarse) {

@@ -3,7 +3,7 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
-import { autoRefresh, isMobile } from './mobile.js';
+import { autoRefresh, isMobile, TOUCH } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -67,6 +67,7 @@ const hlsOptsFor = (src) => src.startsWith('/ss/')
   : HLS_OPTS;
 
 const tiles = [];   // per-slot runtime objects (elements + hls + item)
+const touch = matchMedia(TOUCH); // phones and tablets: native controls in each tile
 let dragTile = -1;  // index of the tile being dragged (swap mode)
 
 // test hook for browser E2E
@@ -195,7 +196,7 @@ function makeTile(i) {
   tile.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.active = i; renderSel(); }
   });
-  video.addEventListener('dblclick', () => toggleTileFs(t));
+  video.addEventListener('dblclick', () => { if (!video.controls) toggleTileFs(t); });
 
   // per-tile audio
   muteBtn.onclick = (e) => { e.stopPropagation(); setTileMuted(t, !t.video.muted); };
@@ -214,7 +215,7 @@ function makeTile(i) {
   t.dropBtn.onclick = (e) => { e.stopPropagation(); clearTile(i); };
 
   // drag & drop: picker rows drop in, tiles swap with each other
-  tile.draggable = true;
+  tile.draggable = !touch.matches; // a drag would fight the native controls
   tile.addEventListener('dragstart', (e) => {
     if (!t.ref) { e.preventDefault(); return; }
     dragTile = i;
@@ -259,6 +260,7 @@ function toggleTileFs(t) {
 function setStatus(i, kind, msg) {
   const t = tiles[i];
   if (!t) return;
+  t.video.controls = touch.matches && !!t.item && kind !== 'error'; // no player under a message
   t.statusEl.hidden = !kind;
   if (kind) t.statusEl.dataset.kind = kind;
   if (kind === 'error') t.statusEl.querySelector('.tile-err-msg').textContent = msg || 'Stream unavailable.';
@@ -342,6 +344,7 @@ function clearTile(i) {
   state.ids[i] = '';
   persist();
   t.hint.hidden = false;
+  t.video.controls = false;
   t.nm.textContent = '';
   try { t.video.pause(); t.video.removeAttribute('src'); t.video.load(); } catch { /* detached */ }
 }

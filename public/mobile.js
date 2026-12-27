@@ -3,6 +3,10 @@
 export const MOBILE = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)';
 export const isMobile = () => matchMedia(MOBILE).matches;
 
+// Phones and tablets play with the browser's own video controls. Decided by
+// touch, not width: a narrow desktop window keeps the desktop controls.
+export const TOUCH = '(pointer: coarse)';
+
 // How many rows of a long list to draw: everything on desktop, batches on
 // phones. A new filter starts over; a background refresh keeps what is shown.
 export const BATCH = 100;

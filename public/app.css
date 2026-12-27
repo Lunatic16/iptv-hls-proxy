@@ -713,6 +713,11 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   .prov-back { min-height: 44px; }
 }
 
+@media (max-width: 900px), (pointer: coarse) {
+  /* iPhone zooms the page into any field with smaller text */
+  input[type="search"], select { font-size: 16px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

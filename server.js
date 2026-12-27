@@ -34,6 +34,7 @@ const { buildAddon, categoriesFromStreams } = require('./lib/addon');
 const { createProxy } = require('./lib/proxy');
 const { stremioRouter } = require('./lib/router');
 const { createEngine } = require('./lib/engine');
+const { createAssets } = require('./lib/assets');
 const resolverMod = tryRequire('./lib/resolve');
 
 // Real ppv.st categories for the manifest's genre options; routers rebuild once loaded.
@@ -84,6 +85,8 @@ app.get('/healthz', (req, res) => {
 });
 
 // modern IPTV web viewer (standalone: also usable from any static host via CORS)
+// pages, scripts and styles go out with versioned addresses; static has the rest
+app.use(createAssets(path.join(__dirname, 'public')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // simple browser player: /watch?src=/hu/<id>/index.m3u8 (only our own proxy paths)
@@ -100,9 +103,6 @@ if(window.Hls&&Hls.isSupported()){const h=new Hls({liveSyncDurationCount:6});h.l
 else if(v.canPlayType('application/vnd.apple.mpegurl'))v.src=s;
 else document.getElementById('m').textContent='Browser cannot play HLS';</script>`);
 });
-
-// multiview wall page (pretty alias for /wall.html)
-app.get('/wall', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'wall.html')));
 
 // --- playlist & EPG engine endpoints (regenerated on every request) ---
 

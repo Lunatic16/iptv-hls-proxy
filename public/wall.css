@@ -273,25 +273,72 @@
 
 /* ---------- responsive ---------- */
 
-@media (max-width: 900px) {
-  .wall-main { flex-direction: column; }
-  .picker {
-    width: 100%;
-    max-height: 42dvh;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  /* one scrolling toolbar row, and the page scrolls instead of the picker */
+  .wall { height: auto; min-height: 100dvh; }
+  .wall-head-row, .wall-tools { flex-wrap: nowrap; }
+  .wall-head-row { overflow-x: auto; scrollbar-width: none; }
+  .wall-head-row > *, .wall-tools > * { flex: none; }
+  .wall-head-row .brand { display: none; }
+  .wall-head-end { order: -1; }
+  .wall-main { display: block; }
+  .mv-grid {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    min-height: 0;
+    max-height: 92dvh;
+    aspect-ratio: 16 / 9;
   }
-  .mv-grid { flex: 1; }
+  .mv-grid[data-count="2"] { aspect-ratio: 32 / 9; }
+  .mv-grid[data-count="6"] { aspect-ratio: 8 / 3; }
+  .mv-grid.featured[data-count="2"] { aspect-ratio: 25 / 9; }
+  .mv-grid.featured[data-count="4"] { aspect-ratio: 2; }
+  .mv-grid.featured[data-count="6"] { aspect-ratio: 16 / 9; }
+  .picker { width: 100%; border-left: 0; border-top: 1px solid var(--line); }
+  .picker .list { overflow: visible; }
   .tile-audio input[type="range"] { width: 44px; }
 }
 
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .mv-grid { position: static; margin: 0 auto; }
+}
+
 @media (max-width: 560px) {
-  .mv-grid[data-count="6"] { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); }
+  .mv-grid[data-count="6"] { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); aspect-ratio: 32 / 27; }
   /* featured spans need the 3-column base; fall back to the equal grid */
   .mv-grid.featured[data-count] .tile:first-child { grid-column: auto; grid-row: auto; }
-  .mv-grid.featured[data-count="2"] { grid-template-columns: 1fr 1fr; }
-  .mv-grid.featured[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .mv-grid.featured[data-count="2"] { grid-template-columns: 1fr 1fr; aspect-ratio: 32 / 9; }
+  .mv-grid.featured[data-count="6"] { grid-template-columns: 1fr 1fr; aspect-ratio: 32 / 27; }
+  .mv-grid.featured[data-count="4"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; aspect-ratio: 16 / 9; }
   .wall-tools .btn { padding: 7px 10px; }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  .seg button, .preset-chip button { min-width: 44px; min-height: 44px; }
+  .picker .row-line { padding: 3px 4px 3px 8px; }
+}
+
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  .picker-hint { order: -1; border-top: 0; } /* above the list, not at its far end */
+}
+
+/* phones and tablets: native controls in every tile. The name and the clear
+   button get a strip above the video, so nothing of ours covers the controls;
+   tapping the strip selects the tile. */
+@media (pointer: coarse) {
+  .tile { display: grid; padding: 0; grid-template: 36px minmax(0, 1fr) / minmax(0, 1fr) 44px; }
+  .tile video { position: static; grid-area: 2 / 1 / 3 / 3; min-height: 0; }
+  .tile-label { position: static; grid-area: 1 / 1; padding-left: 9px; }
+  .tile-ctl { position: static; grid-area: 1 / 2; padding: 0; background: none; backdrop-filter: none; opacity: 1; }
+  .tile-ctl button { width: 44px; height: 36px; align-items: center; justify-content: center; }
+  .tile-audio, .tile-ctl button:not(:last-child) { display: none; }
+  .tile-empty-msg:not([hidden]) ~ .tile-ctl, .tile-status[data-kind="loading"] { display: none; }
+}
+@media (max-width: 560px) and (pointer: coarse) {
+  .wall .mv-grid.mv-grid[data-count] { aspect-ratio: auto; max-height: none; grid-template-rows: none; }
+  .wall .mv-grid.mv-grid[data-count="6"] { position: static; } /* too tall to pin */
+  .tile video { aspect-ratio: 16 / 9; height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

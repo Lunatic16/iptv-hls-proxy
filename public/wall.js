@@ -3,6 +3,8 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
+import { autoRefresh, isMobile, shouldResume, TOUCH, trackPauses } from './mobile.js';
+
 const $ = (sel) => document.querySelector(sel);
 
 const store = {
@@ -65,6 +67,7 @@ const hlsOptsFor = (src) => src.startsWith('/ss/')
   : HLS_OPTS;
 
 const tiles = [];   // per-slot runtime objects (elements + hls + item)
+const touch = matchMedia(TOUCH); // phones and tablets: native controls in each tile
 let dragTile = -1;  // index of the tile being dragged (swap mode)
 
 // test hook for browser E2E
@@ -131,7 +134,7 @@ function makeTile(i) {
 
   const hint = document.createElement('div');
   hint.className = 'tile-empty-msg';
-  hint.innerHTML = `<b>Tile ${i + 1}</b><span>Drag a channel or event here</span>`;
+  hint.innerHTML = `<b>Tile ${i + 1}</b><span>${isMobile() ? 'Tap here, then tap a channel' : 'Drag a channel or event here'}</span>`;
   tile.append(hint);
 
   const label = document.createElement('div');
@@ -185,7 +188,7 @@ function makeTile(i) {
   tile.append(statusEl);
 
   const t = { tile, video, hint, nm, muteBtn, vol, fsBtn, closeBtn, statusEl,
-    hls: null, ref: null, item: null, backoff: 0, retryTimer: null };
+    hls: null, ref: null, item: null, backoff: 0, retryTimer: null, userPaused: false };
   tiles.push(t);
 
   // selection: the picker fills the selected tile
@@ -193,7 +196,8 @@ function makeTile(i) {
   tile.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.active = i; renderSel(); }
   });
-  video.addEventListener('dblclick', () => toggleTileFs(t));
+  video.addEventListener('dblclick', () => { if (!video.controls) toggleTileFs(t); });
+  trackPauses(video, () => t.userPaused, (v) => { t.userPaused = v; });
 
   // per-tile audio
   muteBtn.onclick = (e) => { e.stopPropagation(); setTileMuted(t, !t.video.muted); };
@@ -212,7 +216,7 @@ function makeTile(i) {
   t.dropBtn.onclick = (e) => { e.stopPropagation(); clearTile(i); };
 
   // drag & drop: picker rows drop in, tiles swap with each other
-  tile.draggable = true;
+  tile.draggable = !touch.matches; // a drag would fight the native controls
   tile.addEventListener('dragstart', (e) => {
     if (!t.ref) { e.preventDefault(); return; }
     dragTile = i;
@@ -257,6 +261,7 @@ function toggleTileFs(t) {
 function setStatus(i, kind, msg) {
   const t = tiles[i];
   if (!t) return;
+  t.video.controls = touch.matches && !!t.item && kind !== 'error'; // no player under a message
   t.statusEl.hidden = !kind;
   if (kind) t.statusEl.dataset.kind = kind;
   if (kind === 'error') t.statusEl.querySelector('.tile-err-msg').textContent = msg || 'Stream unavailable.';
@@ -287,6 +292,7 @@ function assign(i, ref, { select = true, silent = false } = {}) {
   t.hint.hidden = true;
   t.nm.textContent = item.name;
   t.backoff = 0;
+  t.userPaused = false;
   startTile(i);
 }
 
@@ -304,10 +310,10 @@ function startTile(i) {
   hls.on(Hls.Events.FRAG_BUFFERED, () => {
     t.backoff = 0;
     setStatus(i, null);
-    t.video.play().catch(() => {});
+    if (shouldResume(t.video, t.userPaused)) t.video.play().catch(() => {});
   });
   hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) tileFatal(i); });
-  t.video.play().catch(() => {});
+  if (!t.userPaused) t.video.play().catch(() => {});
 }
 
 // per-tile resilience: two spaced retries, then a visible error + retry button
@@ -340,6 +346,7 @@ function clearTile(i) {
   state.ids[i] = '';
   persist();
   t.hint.hidden = false;
+  t.video.controls = false;
   t.nm.textContent = '';
   try { t.video.pause(); t.video.removeAttribute('src'); t.video.load(); } catch { /* detached */ }
 }
@@ -642,6 +649,7 @@ function toast(msg, isErr = false) {
 
 // ---------- boot ----------
 
+if (isMobile()) $('.picker-hint').textContent = 'Tap a tile, then tap a channel to play it there. Each tile has its own sound.';
 applyParams();
 buildGrid();
 renderPresets();
@@ -649,4 +657,4 @@ renderPickChips();
 renderPickList();
 setPickerOpen(store.get('wallPanel', 'open') !== 'closed');
 refresh();
-setInterval(refresh, 45000);
+autoRefresh(refresh);

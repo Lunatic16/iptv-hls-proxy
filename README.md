@@ -115,7 +115,7 @@ The protocol (`/manifest.json`, `/catalog/...`, `/meta/...`, `/stream/...`) is h
 | Source | What it provides | Notes |
 |---|---|---|
 | **ppv.st** (default) | live + upcoming events, 24/7 channels, categories | wasm embed-bridge resolver, `/p/` proxy, 1080p verified; multi-feed events (main/SD, Home/Away, SkyCast); `ENABLE_PPV=0` if the CDN blocks your IP |
-| **StreamSports99** | events with channels, online 24/7 channels | public cdnlivetv API; tokenised m3u8 decoded by `lib/ss99.js`, `/ss/` proxy |
+| **StreamSports99** | events with channels, online 24/7 channels | public cdnlivetv API; tokenised m3u8 decoded by `lib/ss99.js`, `/ss/` proxy; `ENABLE_SS99=0` if its servers are down |
 | **HUHU.TO Live TV** | ~10k channels, 17 countries, full EPG | public mhub addon; variants grouped into one entry with switchable sources; `/hu/` re-resolves on token expiry |
 
 ## Endpoints
@@ -136,6 +136,7 @@ The protocol (`/manifest.json`, `/catalog/...`, `/meta/...`, `/stream/...`) is h
 | `PORT` | `7000` | listen port |
 | `BASE_URL` | derived from request `Host` / `X-Forwarded-*` | public origin used in playlist/stream URLs |
 | `ENABLE_PPV` | `1` | set to `0` to hide the ppv.st catalogs/sources |
+| `ENABLE_SS99` | `1` | set to `0` to leave StreamSports99 out everywhere (viewer, wall, playlists, EPG, Stremio) and make no requests to its servers |
 | `PRE_START_MINUTES` | `15` | events go "live" this many minutes before their listed start |
 | `POST_END_GRACE_MINUTES` | `30` | events stay "live" this long after their listed end |
 | `RETENTION_HOURS` | `24` | ended events linger in the EPG this long, then a sweep prunes them |

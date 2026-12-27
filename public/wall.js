@@ -45,6 +45,7 @@ const state = {
   pickFilter: '',   // '' | 'ev' | 'fav' | provider key
   query: '',
   channels: [],
+  sources: [],      // providers the server has switched on
   events: [],
 };
 
@@ -281,9 +282,10 @@ function assign(i, ref, { select = true, silent = false } = {}) {
     stopTile(i);
     t.ref = ref; t.item = null;
     t.hint.hidden = true;
-    t.nm.textContent = 'Waiting for lineup…';
+    const off = state.sources.length && !state.sources.includes(String(ref).split(':')[1]);
+    t.nm.textContent = off ? 'Source switched off' : 'Waiting for lineup…';
     if (!silent) toast('That stream is not in the lineup yet — it will start when it appears', true);
-    setStatus(i, 'error', 'Not in the lineup right now.');
+    setStatus(i, 'error', off ? 'This source is switched off.' : 'Not in the lineup right now.');
     return;
   }
   stopTile(i);
@@ -470,7 +472,7 @@ const PICK_FILTERS = [
 const PICK_CAP = 400;
 
 function renderPickChips() {
-  els.pickChips.replaceChildren(...PICK_FILTERS.map(([key, label]) => {
+  els.pickChips.replaceChildren(...PICK_FILTERS.filter(([key]) => !PROVIDERS[key] || state.sources.includes(key)).map(([key, label]) => {
     const b = document.createElement('button');
     b.className = 'chip' + (state.pickFilter === key ? ' on' : '');
     b.textContent = label;
@@ -633,7 +635,12 @@ async function getJson(url, timeoutMs = 15000) {
 
 async function refresh() {
   const [c, e] = await Promise.allSettled([getJson('/api/channels.json'), getJson('/api/events.json')]);
-  if (c.status === 'fulfilled') state.channels = c.value.channels || [];
+  if (c.status === 'fulfilled') {
+    state.channels = c.value.channels || [];
+    state.sources = c.value.sources || Object.keys(PROVIDERS);
+    if (PROVIDERS[state.pickFilter] && !state.sources.includes(state.pickFilter)) state.pickFilter = '';
+    renderPickChips();
+  }
   if (e.status === 'fulfilled') state.events = e.value.events || [];
   hydrate();       // resolve any tiles that were waiting for the lineup
   renderPickList();

@@ -62,6 +62,7 @@ const state = {
   liveOnly: false,
   query: '',
   channels: [],
+  sources: [],     // providers the server has switched on
   events: [],
   cfg: { preStartMin: 15, postEndMin: 30, retentionHours: 24 },
   playing: null,   // { kind, id, name, sub, sources, favId }
@@ -88,7 +89,12 @@ async function getJson(url, timeoutMs = 15000) {
 
 async function refresh() {
   const [c, e] = await Promise.allSettled([getJson('/api/channels.json'), getJson('/api/events.json')]);
-  if (c.status === 'fulfilled') state.channels = c.value.channels || [];
+  if (c.status === 'fulfilled') {
+    state.channels = c.value.channels || [];
+    state.sources = c.value.sources || Object.keys(PROVIDERS);
+    // the remembered provider may have been switched off since
+    if (state.provider && !state.sources.includes(state.provider)) setProvider('');
+  }
   if (e.status === 'fulfilled') { state.events = e.value.events || []; if (e.value.cfg) state.cfg = e.value.cfg; }
   updateResume();
   withScroll(() => renderAll());
@@ -250,6 +256,7 @@ function renderProviders() {
   head.innerHTML = `Choose a source <span class="n">${state.channels.length}</span>`;
   frag.append(head);
   for (const [key, p] of Object.entries(PROVIDERS)) {
+    if (!state.sources.includes(key)) continue;
     const list = state.channels.filter((c) => c.src === key);
     const multi = list.reduce((n, c) => n + (c.sources.length > 1 ? 1 : 0), 0);
     const card = document.createElement('button');

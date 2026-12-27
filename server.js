@@ -44,7 +44,7 @@ api.getStreams?.()
   .catch(e => console.warn('[server] ppv category warmup failed: ' + e.message));
 
 // playlist & EPG engine + ended-event retention sweep
-const engine = createEngine({ api, hu: huhu, ss: ss99 });
+const engine = createEngine({ api, hu: huhu, ss: ss99.enabled() ? ss99 : null });
 engine.startSweep();
 
 // One addon router per base URL (derived from request host unless BASE_URL is set).
@@ -130,7 +130,7 @@ app.get('/epg.xml', async (req, res) => {
 
 // JSON feeds powering the web viewer (filters live client-side, sources are switchable)
 app.get('/api/channels.json', async (req, res) => {
-  res.json({ channels: await engine.channels(), now: Date.now() });
+  res.json({ channels: await engine.channels(), sources: engine.sources(), now: Date.now() });
 });
 app.get('/api/events.json', async (req, res) => {
   res.json({ events: await engine.events(), now: Date.now(), cfg: engine.cfg() });

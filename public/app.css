@@ -692,6 +692,16 @@ dialog#plDlg::backdrop { background: rgba(3, 5, 8, .7); backdrop-filter: blur(2p
   .tab { padding: 9px 6px 11px; }
 }
 
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  /* sideways phone: the player fills the screen, scroll down for the list */
+  .app { --stage-h: 0px !important; }
+  .stage { position: relative; height: 100dvh; max-height: none; }
+  .controls { flex-direction: row; padding: 3px 10px; gap: 10px; }
+  .controls > .ctl-row:first-child { flex: 1; min-width: 0; }
+  .ctl-row.sources { flex: 0 1 35%; min-width: 0; }
+  .src-label, .vol input[type="range"] { display: none; } /* leave room for the name */
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

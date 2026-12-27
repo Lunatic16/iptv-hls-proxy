@@ -2,8 +2,7 @@
 // favorites, search, event lifecycle sections, resilient HLS playback and
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
-import { shouldResume, toggleFullscreen } from './fs.js';
-import { autoRefresh, BATCH, isMobile, rowsToShow } from './mobile.js';
+import { autoRefresh, BATCH, isMobile, isUserPause, rowsToShow, shouldResume, TOUCH } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -18,7 +17,7 @@ const els = {
   prevBtn: $('#prevBtn'), playBtn: $('#playBtn'), nextBtn: $('#nextBtn'), stopBtn: $('#stopBtn'),
   muteBtn: $('#muteBtn'), vol: $('#vol'),
   nowStar: $('#nowStar'), nowName: $('#nowName'), nowSub: $('#nowSub'),
-  quality: $('#quality'), pipBtn: $('#pipBtn'), fsBtn: $('#fsBtn'), fsTap: $('#fsTap'),
+  quality: $('#quality'), pipBtn: $('#pipBtn'), fsBtn: $('#fsBtn'),
   sourcesRow: $('#sourcesRow'), sources: $('#sources'),
   plBtn: $('#plBtn'), plDlg: $('#plDlg'), plClose: $('#plClose'),
   plGroup: $('#plGroup'), plCat: $('#plCat'), plList: $('#plList'),
@@ -809,7 +808,8 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 function toggleFs() {
-  toggleFullscreen(els.videoWrap, els.video, (msg) => toast(msg, true));
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else els.videoWrap.requestFullscreen?.().catch(() => toast('Fullscreen is not available here', true));
 }
 
 async function togglePip() {
@@ -919,7 +919,6 @@ els.nextSrcBtn.onclick = () => { backoff = 0; hideErr(); loadSource(nextSourceIn
 els.errClose.onclick = hideErr;
 els.pipBtn.onclick = togglePip;
 els.fsBtn.onclick = toggleFs;
-els.fsTap.onclick = toggleFs;
 els.nowStar.onclick = () => { if (state.playing) toggleFav({ id: state.playing.favId }); };
 
 els.muteBtn.onclick = () => {
@@ -941,12 +940,15 @@ els.quality.onchange = () => {
 // click = pause, double-click = fullscreen (timer separates the two)
 let clickTimer = null;
 els.video.addEventListener('click', () => {
+  if (els.video.controls) return; // native controls handle their own taps
   clearTimeout(clickTimer);
   clickTimer = setTimeout(togglePlay, 240);
 });
-els.video.addEventListener('dblclick', () => { clearTimeout(clickTimer); toggleFs(); });
+els.video.addEventListener('dblclick', () => { if (els.video.controls) return; clearTimeout(clickTimer); toggleFs(); });
 els.video.addEventListener('play', () => { setPlayIcon(); hideErr(); els.spinner.hidden = true; });
 els.video.addEventListener('pause', setPlayIcon);
+els.video.addEventListener('pause', () => { if (els.video.controls && isUserPause(els.video, document.hidden)) userPaused = true; });
+els.video.addEventListener('play', () => { userPaused = false; });
 
 // media session integration
 if ('mediaSession' in navigator) {
@@ -966,7 +968,7 @@ els.video.addEventListener('play', () => {
 
 // keyboard: arrows zap, space plays, F fullscreen, M mute (never while typing)
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select,textarea') || els.plDlg.open) return;
+  if (e.target.matches('input,select,textarea,video[controls]') || els.plDlg.open) return;
   if (e.key === 'ArrowUp') { e.preventDefault(); zap(-1); }
   else if (e.key === 'ArrowDown') { e.preventDefault(); zap(1); }
   else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
@@ -987,11 +989,14 @@ els.stopBtn.innerHTML = ICONS.stop;
 els.muteBtn.innerHTML = ICONS.vol;
 els.pipBtn.innerHTML = ICONS.pip;
 els.fsBtn.innerHTML = ICONS.fs;
-els.fsTap.innerHTML = ICONS.fs;
 els.nowStar.innerHTML = ICONS.star;
 els.vol.value = store.get('vol', '1');
 els.video.volume = Number(els.vol.value);
-setPanel(store.get('panel', 'open') !== 'closed');
+const touch = matchMedia(TOUCH);
+const setNative = () => { els.video.controls = touch.matches; };
+touch.addEventListener('change', setNative);
+setNative();
+setPanel(touch.matches || store.get('panel', 'open') !== 'closed'); // no panel button on touch screens
 if (state.tab === 'ev') setTab('ev'); // sync tab styling with the remembered tab
 renderAll();
 refresh();

@@ -3,8 +3,7 @@
 // (every tile is its own <video> + hls.js instance, muted independently, so
 // several streams can play sound at once).
 
-import { shouldResume, toggleFullscreen } from './fs.js';
-import { autoRefresh, isMobile } from './mobile.js';
+import { autoRefresh, isMobile, isUserPause, shouldResume, TOUCH } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -68,6 +67,7 @@ const hlsOptsFor = (src) => src.startsWith('/ss/')
   : HLS_OPTS;
 
 const tiles = [];   // per-slot runtime objects (elements + hls + item)
+const touch = matchMedia(TOUCH); // phones and tablets: native controls in each tile
 let dragTile = -1;  // index of the tile being dragged (swap mode)
 
 // test hook for browser E2E
@@ -188,7 +188,7 @@ function makeTile(i) {
   tile.append(statusEl);
 
   const t = { tile, video, hint, nm, muteBtn, vol, fsBtn, closeBtn, statusEl,
-    hls: null, ref: null, item: null, backoff: 0, retryTimer: null };
+    hls: null, ref: null, item: null, backoff: 0, retryTimer: null, userPaused: false };
   tiles.push(t);
 
   // selection: the picker fills the selected tile
@@ -196,7 +196,9 @@ function makeTile(i) {
   tile.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); state.active = i; renderSel(); }
   });
-  video.addEventListener('dblclick', () => toggleTileFs(t));
+  video.addEventListener('dblclick', () => { if (!video.controls) toggleTileFs(t); });
+  video.addEventListener('pause', () => { if (video.controls && isUserPause(video, document.hidden)) t.userPaused = true; });
+  video.addEventListener('play', () => { t.userPaused = false; });
 
   // per-tile audio
   muteBtn.onclick = (e) => { e.stopPropagation(); setTileMuted(t, !t.video.muted); };
@@ -215,7 +217,7 @@ function makeTile(i) {
   t.dropBtn.onclick = (e) => { e.stopPropagation(); clearTile(i); };
 
   // drag & drop: picker rows drop in, tiles swap with each other
-  tile.draggable = true;
+  tile.draggable = !touch.matches; // a drag would fight the native controls
   tile.addEventListener('dragstart', (e) => {
     if (!t.ref) { e.preventDefault(); return; }
     dragTile = i;
@@ -253,12 +255,14 @@ function renderSel() {
 }
 
 function toggleTileFs(t) {
-  toggleFullscreen(t.tile, t.video, (msg) => toast(msg, true));
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else t.tile.requestFullscreen?.().catch(() => toast('Fullscreen is not available here', true));
 }
 
 function setStatus(i, kind, msg) {
   const t = tiles[i];
   if (!t) return;
+  t.video.controls = touch.matches && !!t.item && kind !== 'error'; // no player under a message
   t.statusEl.hidden = !kind;
   if (kind) t.statusEl.dataset.kind = kind;
   if (kind === 'error') t.statusEl.querySelector('.tile-err-msg').textContent = msg || 'Stream unavailable.';
@@ -289,6 +293,7 @@ function assign(i, ref, { select = true, silent = false } = {}) {
   t.hint.hidden = true;
   t.nm.textContent = item.name;
   t.backoff = 0;
+  t.userPaused = false;
   startTile(i);
 }
 
@@ -306,10 +311,10 @@ function startTile(i) {
   hls.on(Hls.Events.FRAG_BUFFERED, () => {
     t.backoff = 0;
     setStatus(i, null);
-    if (shouldResume(t.video, false)) t.video.play().catch(() => {});
+    if (shouldResume(t.video, t.userPaused)) t.video.play().catch(() => {});
   });
   hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) tileFatal(i); });
-  t.video.play().catch(() => {});
+  if (!t.userPaused) t.video.play().catch(() => {});
 }
 
 // per-tile resilience: two spaced retries, then a visible error + retry button
@@ -342,6 +347,7 @@ function clearTile(i) {
   state.ids[i] = '';
   persist();
   t.hint.hidden = false;
+  t.video.controls = false;
   t.nm.textContent = '';
   try { t.video.pause(); t.video.removeAttribute('src'); t.video.load(); } catch { /* detached */ }
 }

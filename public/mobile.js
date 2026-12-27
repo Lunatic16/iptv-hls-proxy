@@ -3,6 +3,17 @@
 export const MOBILE = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)';
 export const isMobile = () => matchMedia(MOBILE).matches;
 
+// Phones and tablets play with the browser's own video controls. Decided by
+// touch, not width: a narrow desktop window keeps the desktop controls.
+export const TOUCH = '(pointer: coarse)';
+
+// Native controls only tell us about a pause through the video's event. These
+// are not the viewer's: end of stream, page in the background, source torn down.
+export const isUserPause = (video, hidden) => !video.ended && !hidden && video.readyState > 0;
+
+// Restart a video that stopped by itself (source flap), never a paused one.
+export const shouldResume = (video, userPaused) => video.paused && !userPaused;
+
 // How many rows of a long list to draw: everything on desktop, batches on
 // phones. A new filter starts over; a background refresh keeps what is shown.
 export const BATCH = 100;

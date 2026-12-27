@@ -316,19 +316,29 @@
 
 @media (max-width: 900px), (pointer: coarse) {
   .seg button, .preset-chip button { min-width: 44px; min-height: 44px; }
-  .tile-ctl { padding: 0; }
-  .tile-ctl button { width: 44px; height: 44px; align-items: center; justify-content: center; }
-  .tile-ctl button svg { width: 20px; height: 20px; }
   .picker .row-line { padding: 3px 4px 3px 8px; }
-}
-
-@media (max-width: 560px) {
-  .tile-audio input[type="range"] { display: none; } /* no room beside the buttons */
 }
 
 @media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
   .picker-hint { order: -1; border-top: 0; } /* above the list, not at its far end */
-  .tile-empty-msg:not([hidden]) ~ .tile-ctl { display: none; } /* it covers the hint */
+}
+
+/* phones and tablets: native controls in every tile. The name and the clear
+   button get a strip above the video, so nothing of ours covers the controls;
+   tapping the strip selects the tile. */
+@media (pointer: coarse) {
+  .tile { display: grid; padding: 0; grid-template: 36px minmax(0, 1fr) / minmax(0, 1fr) 44px; }
+  .tile video { position: static; grid-area: 2 / 1 / 3 / 3; min-height: 0; }
+  .tile-label { position: static; grid-area: 1 / 1; padding-left: 9px; }
+  .tile-ctl { position: static; grid-area: 1 / 2; padding: 0; background: none; backdrop-filter: none; opacity: 1; }
+  .tile-ctl button { width: 44px; height: 36px; align-items: center; justify-content: center; }
+  .tile-audio, .tile-ctl button:not(:last-child) { display: none; }
+  .tile-empty-msg:not([hidden]) ~ .tile-ctl, .tile-status[data-kind="loading"] { display: none; }
+}
+@media (max-width: 560px) and (pointer: coarse) {
+  .wall .mv-grid.mv-grid[data-count] { aspect-ratio: auto; max-height: none; grid-template-rows: none; }
+  .wall .mv-grid.mv-grid[data-count="6"] { position: static; } /* too tall to pin */
+  .tile video { aspect-ratio: 16 / 9; height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -148,7 +148,7 @@ app.get('/qr', async (req, res) => {
 app.use(ss99.ssRouter());
 app.use(huhu.huRouter());
 huhu.warm().catch(e => console.warn('[server] huhu warmup failed: ' + e.message));
-app.use(createProxy({ resolvePlaylist, playlistGet: resolverMod && resolverMod.get }));
+app.use(createProxy({ resolvePlaylist, playlistGet: resolverMod && resolverMod.get, referer: resolverMod?.referer }));
 
 // Stremio protocol (manifest/catalog/meta/stream) — catch-all, built per request host
 app.use((req, res, next) => routerFor(baseUrlOf(req))(req, res, next));

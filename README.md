@@ -137,6 +137,7 @@ The protocol (`/manifest.json`, `/catalog/...`, `/meta/...`, `/stream/...`) is h
 | `BASE_URL` | derived from request `Host` / `X-Forwarded-*` | public origin used in playlist/stream URLs |
 | `ENABLE_PPV` | `1` | set to `0` to hide the ppv.st catalogs/sources |
 | `ENABLE_SS99` | `1` | set to `0` to leave StreamSports99 out everywhere (viewer, wall, playlists, EPG, Stremio) and make no requests to its servers |
+| `HUHU_CHECK` | `1` | HUHU channels are checked in the background, popular ones first; sources that fail twice, at least 10 minutes apart, are hidden until they work again. Set to `0` to check nothing and show every channel |
 | `PRE_START_MINUTES` | `15` | events go "live" this many minutes before their listed start |
 | `POST_END_GRACE_MINUTES` | `30` | events stay "live" this long after their listed end |
 | `RETENTION_HOURS` | `24` | ended events linger in the EPG this long, then a sweep prunes them |

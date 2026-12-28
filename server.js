@@ -35,6 +35,7 @@ const { createProxy } = require('./lib/proxy');
 const { stremioRouter } = require('./lib/router');
 const { createEngine } = require('./lib/engine');
 const { createAssets } = require('./lib/assets');
+const why = require('./lib/why');
 const resolverMod = tryRequire('./lib/resolve');
 
 // Real ppv.st categories for the manifest's genre options; routers rebuild once loaded.
@@ -109,6 +110,17 @@ else document.getElementById('m').textContent='Browser cannot play HLS';</script
 // /playlist-247.m3u8?group=Turkey&group=Germany   (repeatable group filter)
 // /playlist-events.m3u8?cat=Football              (repeatable category filter)
 // /playlist.m3u8                                  (combined)
+// Just after a start there is no last complete list to fall back on. IPTV apps keep
+// their old playlist on an error but would store a short one, so ask them to come
+// back, for a few minutes at most: a source that is really down must not block the rest.
+const START_MS = 3 * 60 * 1000;
+function tooEarly(res) {
+  const missing = process.uptime() * 1000 < START_MS ? engine.missing() : [];
+  if (!missing.length) return false;
+  res.status(503).set('Retry-After', '30').type('text/plain').send('starting, still waiting for: ' + missing.join(', '));
+  return true;
+}
+
 const M3U_ROUTES = { '/playlist.m3u8': 'all', '/playlist-247.m3u8': '247', '/playlist-events.m3u8': 'events' };
 for (const [route, which] of Object.entries(M3U_ROUTES)) {
   app.get(route, async (req, res) => {
@@ -117,6 +129,7 @@ for (const [route, which] of Object.entries(M3U_ROUTES)) {
         groups: [].concat(req.query.group || []),
         cats: [].concat(req.query.cat || []),
       });
+      if (tooEarly(res)) return;
       res.type('application/x-mpegurl').set('Cache-Control', 'no-cache').send(text);
     } catch (e) { res.status(502).type('text/plain').send('playlist error: ' + e.message); }
   });
@@ -124,7 +137,9 @@ for (const [route, which] of Object.entries(M3U_ROUTES)) {
 
 app.get('/epg.xml', async (req, res) => {
   try {
-    res.type('application/xml').set('Cache-Control', 'no-cache').send(await engine.epg());
+    const xml = await engine.epg();
+    if (tooEarly(res)) return;
+    res.type('application/xml').set('Cache-Control', 'no-cache').send(xml);
   } catch (e) { res.status(502).type('text/plain').send('epg error: ' + e.message); }
 });
 
@@ -134,6 +149,11 @@ app.get('/api/channels.json', async (req, res) => {
 });
 app.get('/api/events.json', async (req, res) => {
   res.json({ events: await engine.events(), now: Date.now(), cfg: engine.cfg() });
+});
+
+// why a stream just failed, for the web pages: {} when its source gave no reason
+app.get('/api/why', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(why.get(req.query.src) || {});
 });
 
 // QR codes for the playlists dialog: /qr?u=<absolute url>

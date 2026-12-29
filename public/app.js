@@ -3,6 +3,7 @@
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
 import { autoRefresh, BATCH, isMobile, rowsToShow, shouldResume, TOUCH, trackPauses } from './mobile.js';
+import { AGAIN_MS, askWhy, EARLY_MS } from './why.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -74,6 +75,7 @@ const state = {
 let hls = null;
 let backoff = 0;
 let retryTimer = null;
+let earlyTimer = null, early = false; // reason shown while still trying
 let userPaused = false; // paused on purpose: buffering must not start it again
 let srcFailed = new Set();
 let fatalTimes = []; // fatal media-error timestamps on the current source (decode recovery budget)
@@ -539,6 +541,7 @@ function tune(item, kind, srcIdx = 0) {
       ? `${item.category || ''} · ${item.sources.length} source${item.sources.length > 1 ? 's' : ''}`.replace(/^ · /, '')
       : provSub(item),
     sources: item.sources,
+    start: isEv ? item.start : 0,
     favId: item.id,
   };
   store.set('last', { kind: state.playing.kind, id: item.id, name: item.name });
@@ -569,6 +572,17 @@ function loadSource(i) {
   renderNowBar();
   destroyHls();
   const src = p.sources[state.srcIndex].url;
+  clearTimeout(earlyTimer);
+  early = false;
+  const ask = async () => {
+    const mine = earlyTimer;
+    const text = await askWhy(src, p.start);
+    if (earlyTimer !== mine || state.playing !== p || els.video.readyState > 1 || !els.errLayer.hidden) return;
+    if (!text) { earlyTimer = setTimeout(ask, AGAIN_MS); return; }
+    showErr(text + ' Still trying…');
+    early = true;
+  };
+  earlyTimer = setTimeout(ask, EARLY_MS);
   if (window.Hls && Hls.isSupported()) {
     // never speed up playback to reach the live edge: catch-up reads as
     // fast-forward-then-stall on the proxy-fed live feeds (the encoder only
@@ -597,6 +611,7 @@ function loadSource(i) {
     });
     hls.on(Hls.Events.FRAG_BUFFERED, () => {
       backoff = 0;
+      if (early) { early = false; hideErr(); }
       srcFailed.delete(state.srcIndex);
       renderSources();
       if (shouldResume(els.video, userPaused)) els.video.play().catch(() => {}); // resume after a source flap
@@ -608,6 +623,7 @@ function loadSource(i) {
     });
   } else if (els.video.canPlayType('application/vnd.apple.mpegurl')) {
     els.video.src = src;
+    els.video.onerror = () => { if (!hls && state.playing === p && els.video.getAttribute('src') === src) showWhy(); };
     if (!userPaused) els.video.play().catch(() => {});
   } else {
     showErr('This browser cannot play HLS video.');
@@ -632,7 +648,7 @@ function scheduleRetry() {
       backoff = 0;
       loadSource(next);
     } else {
-      showErr(`Stream unavailable. The source may have ended — try another one.`);
+      showWhy();
     }
     return;
   }
@@ -673,7 +689,8 @@ function onFatalMediaError() {
     toast(`Playback error — switching to “${state.playing.sources[next].label}”`, true);
     loadSource(next);
   } else {
-    showErr('This feed keeps failing to decode — try another channel or source.');
+    // a retry of a dead source ends up here too, so the source's own reason goes first
+    showWhy('This feed keeps failing to decode — try another channel or source.');
   }
 }
 
@@ -690,10 +707,20 @@ function showErr(msg) {
   els.errMsg.textContent = msg;
   els.errLayer.hidden = false;
 }
+// the reason, when the event's start time or the source itself tells us
+async function showWhy(fallback = 'Stream unavailable. The source may have ended — try another one.') {
+  const p = state.playing, i = state.srcIndex;
+  clearTimeout(earlyTimer);
+  early = false;
+  showErr(fallback);
+  const text = await askWhy(p.sources[i].url, p.start);
+  if (text && state.playing === p && state.srcIndex === i && !els.errLayer.hidden) showErr(text);
+}
 const hideErr = () => { els.errLayer.hidden = true; };
 
 function stopPlayback() {
   clearTimeout(retryTimer);
+  clearTimeout(earlyTimer);
   destroyHls();
   els.video.removeAttribute('src');
   els.video.load();

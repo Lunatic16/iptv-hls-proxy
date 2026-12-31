@@ -90,3 +90,43 @@ test('full screen closed: desktop controls are left alone', async (t) => {
   v.pause(); v.closeFs(); await v.wait(2000);
   assert.deepStrictEqual([v.paused, v.byUser, v.plays], [true, false, 0]);
 });
+
+// a stand-in for the iPhone's <video>, after hls.js attached (it adds the first <source>)
+function airVideo({ controls = true, sources = 1, webkit = true } = {}) {
+  const v = Object.assign(new EventTarget(), { controls, disableRemotePlayback: true, kids: Array(sources).fill({}) });
+  if (webkit) v.webkitCurrentPlaybackTargetIsWireless = false;
+  v.ownerDocument = { createElement: () => ({}) };
+  v.querySelector = () => v.kids[0] || null;
+  v.appendChild = (k) => v.kids.push(k);
+  v.wireless = (on) => { v.webkitCurrentPlaybackTargetIsWireless = on; v.dispatchEvent(new Event('webkitcurrentplaybacktargetiswirelesschanged')); };
+  return v;
+}
+test('airplay: the iPhone gets the plain playlist as a second source', async () => {
+  const { offerAirplay } = await load();
+  const v = airVideo();
+  offerAirplay(v, '/hu/1/index.m3u8');
+  assert.strictEqual(v.disableRemotePlayback, false);
+  assert.deepStrictEqual(v.kids[1], { type: 'application/vnd.apple.mpegurl', src: '/hu/1/index.m3u8' });
+});
+test('airplay: desktop, Android and plain playback are left alone', async () => {
+  const { offerAirplay } = await load();
+  for (const o of [{ controls: false }, { webkit: false }, { sources: 0 }]) {
+    const v = airVideo(o);
+    offerAirplay(v, '/x.m3u8');
+    assert.strictEqual(v.disableRemotePlayback, true);
+    assert.strictEqual(v.kids.length, o.sources ?? 1);
+  }
+});
+test('airplay: playback returns to the phone once, not on a short drop', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { watchAirplay, AIRPLAY_END_MS } = await load();
+  const v = airVideo();
+  let ends = 0;
+  watchAirplay(v, () => ends++);
+  v.wireless(false); t.mock.timers.tick(AIRPLAY_END_MS);
+  assert.strictEqual(ends, 0); // was never on the TV
+  v.wireless(true); v.wireless(false); t.mock.timers.tick(AIRPLAY_END_MS - 1); v.wireless(true); t.mock.timers.tick(AIRPLAY_END_MS);
+  assert.strictEqual(ends, 0);
+  v.wireless(false); t.mock.timers.tick(AIRPLAY_END_MS);
+  assert.strictEqual(ends, 1);
+});

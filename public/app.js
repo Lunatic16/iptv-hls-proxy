@@ -2,7 +2,7 @@
 // favorites, search, event lifecycle sections, resilient HLS playback and
 // playlists dialog. No autoplay on load — playback always starts from a gesture.
 
-import { autoRefresh, BATCH, isMobile, rowsToShow, shouldResume, TOUCH, trackPauses } from './mobile.js';
+import { autoRefresh, BATCH, isMobile, offerAirplay, onAirplay, rowsToShow, shouldResume, TOUCH, trackPauses, watchAirplay } from './mobile.js';
 import { AGAIN_MS, askWhy, EARLY_MS } from './why.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -590,7 +590,8 @@ function loadSource(i) {
     early = true;
   };
   earlyTimer = setTimeout(ask, EARLY_MS);
-  if (window.Hls && Hls.isSupported()) {
+  // while the TV plays (AirPlay), hand it the plain playlist: it cannot take hls.js
+  if (window.Hls && Hls.isSupported() && !onAirplay(els.video)) {
     // never speed up playback to reach the live edge: catch-up reads as
     // fast-forward-then-stall on the proxy-fed live feeds (the encoder only
     // produces 1s of video per second, so >1x playback drains the buffer).
@@ -605,6 +606,7 @@ function loadSource(i) {
     if (window.__hlsDebug) window.__hlsDebug(hls); // test hook: capture diagnostics
     hls.loadSource(src);
     hls.attachMedia(els.video);
+    offerAirplay(els.video, src);
     if (keepPos) {
       // resume where the viewer was, clamped into the new playlist window
       els.video.addEventListener('loadedmetadata', () => {
@@ -625,6 +627,8 @@ function loadSource(i) {
     });
     hls.on(Hls.Events.ERROR, (_e, data) => {
       if (!data.fatal) return;
+      // the TV has taken over: hls.js losing the video is expected, a dead source is not
+      if (onAirplay(els.video) && data.type !== Hls.ErrorTypes.NETWORK_ERROR) return;
       if (data.type === Hls.ErrorTypes.MEDIA_ERROR) { onFatalMediaError(); return; }
       scheduleRetry();
     });
@@ -982,6 +986,7 @@ els.video.addEventListener('dblclick', () => { if (els.video.controls) return; c
 els.video.addEventListener('play', () => { setPlayIcon(); hideErr(); els.spinner.hidden = true; });
 els.video.addEventListener('pause', setPlayIcon);
 trackPauses(els.video, () => userPaused, (v) => { userPaused = v; });
+watchAirplay(els.video, () => { if (state.playing) loadSource(state.srcIndex); }); // back on the phone
 
 // media session integration
 if ('mediaSession' in navigator) {

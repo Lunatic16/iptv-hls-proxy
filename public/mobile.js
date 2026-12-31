@@ -45,6 +45,33 @@ export function trackPauses(video, get, set, doc = document) {
   });
 }
 
+// AirPlay (iPhone and iPad). hls.js feeds the video through ManagedMediaSource,
+// which cannot be sent to a TV, so it switches AirPlay off. Safari offers it
+// again once the plain playlist is listed as a second source: the TV plays that.
+export function offerAirplay(video, src) {
+  if (!video.controls || !('webkitCurrentPlaybackTargetIsWireless' in video)) return;
+  if (!video.querySelector('source')) return; // hls.js only adds one for ManagedMediaSource
+  const alt = video.ownerDocument.createElement('source');
+  alt.type = 'application/vnd.apple.mpegurl';
+  alt.src = src;
+  video.appendChild(alt);
+  video.disableRemotePlayback = false;
+}
+export const onAirplay = (video) => !!video.webkitCurrentPlaybackTargetIsWireless;
+
+// Calls back when playback has really returned from the TV: changing channel
+// can drop the connection for a moment.
+export const AIRPLAY_END_MS = 1000;
+export function watchAirplay(video, onEnd) {
+  let was = false;
+  let timer = null;
+  video.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', () => {
+    clearTimeout(timer);
+    if (onAirplay(video)) { was = true; return; }
+    if (was) timer = setTimeout(() => { was = false; onEnd(); }, AIRPLAY_END_MS);
+  });
+}
+
 // Restart a video that stopped by itself (source flap), never a paused one.
 export const shouldResume = (video, userPaused) => video.paused && !userPaused;
 

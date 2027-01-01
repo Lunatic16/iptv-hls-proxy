@@ -125,6 +125,7 @@ The protocol (`/manifest.json`, `/catalog/...`, `/meta/...`, `/stream/...`) is h
 | `/` · `/wall` | web viewer · multiview wall |
 | `/playlist.m3u8` · `/playlist-247.m3u8` · `/playlist-events.m3u8` · `/epg.xml` | M3U + XMLTV feeds |
 | `/api/channels.json` · `/api/events.json` | JSON feeds behind the viewer |
+| `/api/why?src=<playlist path>` | why that stream just failed, if its source said so |
 | `/manifest.json` · `/catalog/...` · `/meta/...` · `/stream/...` | Stremio protocol |
 | `/p/...` · `/ss/...` · `/hu/...` | HLS proxies (ppv.st / ss99 / huhu) |
 | `/qr?u=<url>` · `/healthz` | QR codes · health/lifecycle report |
@@ -152,6 +153,8 @@ lib/
   huhu.js          HUHU catalog + EPG + /hu/ proxy router
   proxy.js         /p/ proxy: header fixing, WebP-wrapper strip, one-stream-per-IP retry
   segcache.js      bounded segment cache + prefetch (/hu/, /ss/)
+  keep.js          last complete list per source: served (6 h at most) while a source fails, stalls or returns under half
+  why.js           remembers why a stream failed, for the viewer and the wall
   engine.js        playlist & EPG generation, event lifecycle, retention sweep
   m3u.js / epg.js  M3U / XMLTV writers
   addon.js         catalog/meta/stream handlers for the Stremio protocol

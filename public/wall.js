@@ -4,6 +4,7 @@
 // several streams can play sound at once).
 
 import { autoRefresh, isMobile, shouldResume, TOUCH, trackPauses } from './mobile.js';
+import { AGAIN_MS, askWhy, EARLY_MS } from './why.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -303,6 +304,8 @@ function startTile(i) {
   destroyTileHls(t);
   setStatus(i, 'loading');
   const src = t.item.sources[0]?.url;
+  clearTimeout(t.earlyTimer);
+  t.earlyTimer = setTimeout(() => tileWhy(i, 'loading', ' Still trying…'), EARLY_MS);
   const hls = new Hls(hlsOptsFor(src));
   t.hls = hls;
   hls.loadSource(src);
@@ -316,12 +319,24 @@ function startTile(i) {
   if (!t.userPaused) t.video.play().catch(() => {});
 }
 
+// put the reason on a tile that is still in the given state when the answer comes
+async function tileWhy(i, kind, more = '') {
+  const t = tiles[i], item = t?.item;
+  if (!item) return;
+  const text = await askWhy(item.sources[0].url, item.kind === 'event' ? item.start : 0);
+  if (tiles[i] !== t || t.item !== item || t.statusEl.hidden || t.statusEl.dataset.kind !== kind) return;
+  if (text) setStatus(i, 'error', text + more);
+  else if (more) { clearTimeout(t.earlyTimer); t.earlyTimer = setTimeout(() => tileWhy(i, kind, more), AGAIN_MS); }
+}
+
 // per-tile resilience: two spaced retries, then a visible error + retry button
 function tileFatal(i) {
   const t = tiles[i];
   if (!t) return;
   if (t.backoff >= 2) {
     setStatus(i, 'error', 'Stream unavailable. The source may have ended.');
+    clearTimeout(t.earlyTimer);
+    tileWhy(i, 'error');
     return;
   }
   const delay = 1200 * 2 ** t.backoff++;
@@ -333,6 +348,7 @@ function stopTile(i) {
   const t = tiles[i];
   if (!t) return;
   clearTimeout(t.retryTimer);
+  clearTimeout(t.earlyTimer);
   destroyTileHls(t);
   setStatus(i, null);
 }
